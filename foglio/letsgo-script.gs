@@ -45,3 +45,48 @@ function doGet() {
   };
   return ContentService.createTextOutput(JSON.stringify(uscita)).setMimeType(ContentService.MimeType.JSON);
 }
+
+// Scrittura dal sito. Una volta sola: Impostazioni progetto (ingranaggio) > Proprietà script > Aggiungi: nome CODICE, valore a scelta.
+// Il sito chiede quel codice la prima volta che si modifica qualcosa. Senza codice giusto non si scrive nulla.
+// Per ora solo la scheda Alloggi: azione "alloggio" con vecchio (riga com'era, null se nuova) e nuovo (riga come deve diventare, null per eliminare).
+const COL_ALLOGGI = ['tappa', 'struttura', 'link', 'arrivo', 'partenza', null, 'stato', 'prezzo', 'pagato', null, 'chi', 'scadenza']; // null = formule del foglio, non si toccano
+
+function doPost(e) {
+  const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    const r = JSON.parse(e.postData.contents);
+    if (!r.codice || r.codice !== PropertiesService.getScriptProperties().getProperty('CODICE')) return out({ errore: 'Codice errato' });
+    if (r.azione !== 'alloggio') return out({ errore: 'Azione sconosciuta' });
+    const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone(), s = ss.getSheetByName('Alloggi'), ultima = s.getLastRow();
+    const giorno = v => v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v);
+    const n = r.nuovo;
+    if (n && (!n.tappa || !n.arrivo || !n.partenza || n.partenza <= n.arrivo)) return out({ errore: 'Servono tappa e date (partenza dopo arrivo)' });
+    // Riga da cambiare: si ritrova per tappa, struttura, arrivo e partenza (nel foglio non c'è un numero di riga stabile)
+    let riga = 0;
+    if (r.vecchio) {
+      const v = s.getRange(2, 1, Math.max(ultima - 1, 1), 5).getValues();
+      const i = v.findIndex(x => x[0] === r.vecchio.tappa && x[1] === r.vecchio.struttura && giorno(x[3]) === r.vecchio.arrivo && giorno(x[4]) === r.vecchio.partenza);
+      if (i < 0) return out({ errore: 'Questo alloggio è cambiato nel frattempo: ricarica la pagina' });
+      riga = i + 2;
+    }
+    if (!n) { s.deleteRow(riga); return out({ ok: true }); }
+    if (!riga) { // nuova: sotto l'ultima, copiando formule, formati e menu dalla riga sopra
+      riga = ultima + 1;
+      s.getRange(ultima, 1, 1, 12).copyTo(s.getRange(riga, 1, 1, 12));
+    }
+    COL_ALLOGGI.forEach((k, i) => {
+      if (!k) return;
+      let v = n[k] ?? '';
+      if (k === 'arrivo' || k === 'partenza' || k === 'scadenza') v = v ? new Date(v + 'T12:00:00') : '';
+      else if (k === 'prezzo' || k === 'pagato') v = v === '' ? '' : Number(v);
+      s.getRange(riga, i + 1).setValue(v);
+    });
+    return out({ ok: true });
+  } catch (x) {
+    return out({ errore: String(x) });
+  } finally {
+    lock.releaseLock();
+  }
+}
