@@ -287,7 +287,7 @@ const PIU = d => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + 1);
 // Modifica di una notte (una riga di Programma): per spostarla su un'altra tappa si cambia la tappa; un nome nuovo crea una tappa nuova.
 function modificaGiorno(g) {
   const r = D.giorni.find(x => x[0] === g.data), nomi = [...new Set(T.map(t => t.nome))], dato = { tappa: r[1], tipo: r[2], cosa: r[4], dormiamo: r[5], stato: r[6], link: r[7], prezzo: r[8] };
-  formModale(GIORNO(g.data) + (g.notte ? '' : ' (ultimo giorno)'), [['tappa', 'Tappa', nomi], ['nuova', 'Oppure una tappa nuova (nome)', 'text'], ['tipo', 'Tipo', Object.keys(TIPI)], ['cosa', 'Cosa facciamo', 'textarea'], ['dormiamo', 'Dormiamo', 'text'], ['stato', 'Stato notte', ['Da prenotare', 'Prenotato']], ['link', 'Link alloggio', 'url'], ['prezzo', 'Prezzo del soggiorno (€)', 'number']], dato, async v => {
+  formModale(GIORNO(g.data) + (g.notte ? '' : ' (ultimo giorno)'), [['tappa', 'Tappa', nomi], ['nuova', 'Oppure una tappa nuova (nome)', 'text'], ['tipo', 'Tipo', Object.keys(TIPI)], ['cosa', 'Cosa facciamo', 'textarea'], ['dormiamo', 'Dormiamo a (vuoto = nella stessa tappa)', ['', ...nomi]], ['stato', 'Stato notte', ['Da prenotare', 'Prenotato']], ['link', 'Link alloggio', 'url'], ['prezzo', 'Prezzo del soggiorno (€)', 'number']], dato, async v => {
     const { nuova, ...dati } = v; if (nuova) dati.tappa = nuova;
     try { sessionStorage.setItem('riapri', g.data); } catch {}
     await scrivi('giorno', { data: g.data, dati });
@@ -298,8 +298,7 @@ function openTappa(n) {
   const t = T[n - 1], c = C[t.slug];
   sheet.replaceChildren();
   const head = el('div', 'mhead'), titles = el('div');
-  const ultimo = t.giorni.at(-1), fine = ultimo.notte ? PIU(ultimo.data) : ultimo.data;
-  titles.append(el('h2', '', t.nome), el('div', 'mmeta', [INTERVALLO(t.giorni[0].data, fine), NOTTI(t.notti)].filter(Boolean).join(' · ')));
+  titles.append(el('h2', '', t.nome), el('div', 'mmeta', [INTERVALLO(t.da, t.a), NOTTI(t.notti)].filter(Boolean).join(' · ')));
   const x = el('button', 'mclose', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Chiudi'); x.onclick = closeTappa;
   head.append(titles, x); sheet.append(head);
   modal.hidden = false; sheet.scrollTop = 0;

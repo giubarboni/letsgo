@@ -72,7 +72,19 @@ function tappe(d) {
     if (!t || t.nome !== nome) out.push(t = { n: out.length + 1, nome, slug: slug(nome), tipo: TIPI[tipo] || 'city', guida, ll: (d.coordinate[nome] || '').split(',').map(Number), giorni: [], notti: 0 });
     const notte = data < d.viaggio.ritorno; // l'ultimo giorno non ha notte
     t.giorni.push({ data, cosa, dorm, stato, link, prezzo, notte });
-    if (notte) t.notti++;
+  }
+  // Le notti si contano da "Dormiamo a": una notte appartiene alla tappa dove si dorme (vuoto = la tappa del giorno), che può essere
+  // quella del giorno stesso o la prima che segue (si dorme già dove si va domani). Una tappa senza notti è "di passaggio".
+  out.forEach(t => t.date = []);
+  out.forEach((t, i) => t.giorni.filter(g => g.notte).forEach(g => {
+    const s = slug(g.dorm || t.nome), k = out.findIndex((u, j) => j >= i && u.slug === s);
+    (out[k >= 0 ? k : i]).date.push(g.data);
+  }));
+  for (const t of out) {
+    t.notti = t.date.length;
+    const ultima = t.giorni.at(-1).data, dopo = t.date.length ? [...t.date].sort().at(-1) : null; // l'ultima notte finisce il giorno dopo
+    t.da = [t.giorni[0].data, ...t.date].sort()[0];
+    t.a = dopo ? new Date(new Date(dopo + 'T12:00').getTime() + 864e5).toISOString().slice(0, 10) : ultima;
   }
   return out;
 }
@@ -95,7 +107,7 @@ function soggiorni(d) {
 //  - cancellati: fuori dall'elenco normale; contano solo per quanto è già stato pagato
 function alloggi(d) {
   const notti = {};
-  for (const t of tappe(d)) for (const g of t.giorni) if (g.notte) (notti[t.slug] ||= new Set()).add(g.data);
+  for (const t of tappe(d)) for (const x of t.date) (notti[t.slug] ||= new Set()).add(x);
   const giorni = (da, a) => { const out = []; for (let x = new Date(da + 'T12:00'), f = new Date(a + 'T12:00'); x < f; x.setDate(x.getDate() + 1)) out.push(x.toISOString().slice(0, 10)); return out; };
   const tutti = d.alloggi.filter(r => r[0] && r[3] && r[4]).map(([tappa, struttura, link, arrivo, partenza, , stato, prezzo, pagato, , chi, scadenza, foto]) => {
     const date = giorni(arrivo, partenza), sl = slug(tappa), pag = typeof pagato === 'number' ? pagato : 0;
