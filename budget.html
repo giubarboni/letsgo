@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f2ea"><!-- barra di stato del telefono: colore della pagina -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icone/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="icone/letsgo-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LetsGo">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><!-- come app sulla Home: la pagina va sotto la barra di stato -->
+<title>Budget — LetsGo</title>
+<link rel="stylesheet" href="stile.css">
+<style>
+  .totale { margin: 0 0 16px; padding: 20px 16px; border-radius: 18px; background: var(--card); }
+  .totale .grande { font-size: 36px; font-weight: 700; line-height: 1.1; }
+  .totale .grande small { color: var(--muted); font-size: 15px; font-weight: 600; }
+  .totale p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+  .voce { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .voce:first-of-type { border-top: 0; }
+  .voce small { display: block; color: var(--muted); font-size: 13px; }
+  .voce b { white-space: nowrap; }
+  .voce .btn { padding: 6px 10px; font-size: 13px; }
+  .card .chead b { font-size: 17px; }
+  .aggiungi { margin-top: 8px; }
+</style>
+</head>
+<body data-page="budget">
+<main class="page" id="root"></main>
+<script src="nav.js"></script>
+<script>
+const somma = (xs, f) => xs.reduce((s, x) => s + (typeof f(x) === 'number' ? f(x) : 0), 0);
+// Voce di spesa (a testa): aggiungere (riga assente) o modificare, scrive nel foglio tramite scrivi() (nav.js).
+function modulo(riga) {
+  const dato = riga ? { voce: riga[0], importo: riga[1], stato: riga[2] } : { stato: 'Da prenotare' }, vecchio = riga ? { voce: riga[0] } : null;
+  formModale(riga ? 'Modifica spesa' : 'Aggiungi spesa', [['voce', 'Voce', 'text'], ['importo', 'A testa (€)', 'number'], ['stato', 'Stato', ['Da prenotare', 'Prenotato']]], dato,
+    nuovo => scrivi('spesa', { vecchio, nuovo }), riga && (() => scrivi('spesa', { vecchio, nuovo: null })), ['voce']);
+}
+pagina(d => {
+  const P = d.viaggio.persone || 1, A = d.alloggi?.length ? alloggi(d) : { attivi: [], cancellati: [] }, spese = d.spese || [];
+  // Totale = tutto quello che si prevede di spendere; prenotato = la parte già con stato Prenotato (i cancellati contano per quanto non restituito)
+  const perso = somma(A.cancellati, v => v.pagato);
+  const cat = [
+    ['Voli', somma(d.voli, v => v[8]), somma(d.voli.filter(v => v[7] === 'Prenotato'), v => v[8])],
+    ['Alloggi', somma(A.attivi, v => v.prezzo) + perso, somma(A.attivi.filter(v => v.stato === 'Prenotato'), v => v.prezzo) + perso],
+    ['Auto', somma(d.auto, a => a[2]), somma(d.auto.filter(a => a[3] === 'Prenotato'), a => a[2])],
+    ['Altre spese', somma(spese, s => s[1]) * P, somma(spese.filter(s => s[2] === 'Prenotato'), s => s[1]) * P]
+  ];
+  const tot = somma(cat, c => c[1]), pren = somma(cat, c => c[2]), aT = x => EURO(Math.round(x / P * 100) / 100);
+  const t = el('section', 'totale');
+  t.innerHTML = `<div class="grande">${aT(tot)} <small>a testa</small></div><p>Già prenotato: ${aT(pren)} · Ancora da prenotare: ${aT(tot - pren)}</p><p>Totale per ${P} persone: ${EURO(Math.round(tot))}</p>`;
+  root.append(t);
+  for (const [nome, tt, pp] of cat.filter(c => c[0] !== 'Altre spese')) {
+    const c = el('section', 'card'), h = el('div', 'chead');
+    h.innerHTML = `<h2>${nome}</h2><b>${aT(tt)}</b>`; c.append(h);
+    c.insertAdjacentHTML('beforeend', `<div class="voce"><span>Totale<small>per ${P} persone</small></span><b>${EURO(Math.round(tt))}</b></div><div class="voce"><span>Già prenotato</span><b>${EURO(Math.round(pp))}</b></div>`);
+    if (nome === 'Alloggi' && perso) c.insertAdjacentHTML('beforeend', `<div class="voce"><span>Pagato e non restituito<small>dagli alloggi cancellati</small></span><b>${EURO(perso)}</b></div>`);
+    root.append(c);
+  }
+  const c = el('section', 'card'), h = el('div', 'chead');
+  h.innerHTML = `<h2>Altre spese</h2><b>${aT(cat[3][1])}</b>`; c.append(h);
+  for (const s of spese) {
+    const r = el('div', 'voce'), b = el('button', 'btn', 'Modifica'); b.type = 'button'; b.onclick = () => modulo(s);
+    r.innerHTML = `<span>${s[0]}<small>${s[2] || 'Da prenotare'}</small></span>`; const q = el('b', '', EURO(s[1])); r.append(q, b); c.append(r);
+  }
+  const nuovo = el('button', 'btn aggiungi', 'Aggiungi spesa'); nuovo.type = 'button'; nuovo.onclick = () => modulo(); c.append(nuovo);
+  root.append(c);
+});
+</script>
+</body>
+</html>

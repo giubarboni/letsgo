@@ -25,7 +25,7 @@ function GUIDA(da, a) {
   return ore;
 }
 
-// Cosa legge il sito (nient'altro): Viaggio B2:B6, Programma A:I, Voli A:N, Auto A:P, Valigia A, Alloggi A:M.
+// Cosa legge il sito (nient'altro): Viaggio B2:B6, Programma A:I, Voli A:N, Auto A:P, Valigia A, Alloggi A:M, Spese A:C.
 function doGet() {
   const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
   const leggi = (scheda, colonne) => ss.getSheetByName(scheda).getRange(1, 1, ss.getSheetByName(scheda).getLastRow(), colonne).getValues().slice(1);
@@ -41,7 +41,8 @@ function doGet() {
     viaggio: { partenza: viaggio[0], ritorno: viaggio[1], persone: viaggio[2], paese: paese, cittaPartenza: viaggio[4] },
     giorni, coordinate,
     voli: righe('Voli', 14), auto: righe('Auto', 16), valigia,
-    alloggi: ss.getSheetByName('Alloggi') ? righe('Alloggi', 13) : []
+    alloggi: ss.getSheetByName('Alloggi') ? righe('Alloggi', 13) : [],
+    spese: ss.getSheetByName('Spese') ? righe('Spese', 3) : []
   };
   return ContentService.createTextOutput(JSON.stringify(uscita)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -82,6 +83,20 @@ function doPost(e) {
       if (r.op === 'aggiungi') { if (!r.testo) return out({ errore: 'Testo vuoto' }); v.insertRowAfter(r.dopo); v.getRange(r.dopo + 1, 1).setValue(r.testo); return out({ ok: true }); }
       if (v.getRange(r.riga, 1).getValue() !== r.vecchio) return out({ errore: 'La lista è cambiata nel frattempo: ricarica la pagina' });
       if (r.op === 'elimina') v.deleteRow(r.riga); else if (r.op === 'modifica' && r.testo) v.getRange(r.riga, 1).setValue(r.testo); else return out({ errore: 'Operazione non valida' });
+      return out({ ok: true });
+    }
+    if (r.azione === 'spesa') { // vecchio: voce com'era (null se nuova); nuovo: voce, importo a testa, stato; null per eliminare
+      const s = ss.getSheetByName('Spese'), ultima = s.getLastRow(), n = r.nuovo;
+      if (n && !n.voce) return out({ errore: 'Serve una voce' });
+      let riga = 0;
+      if (r.vecchio) {
+        const i = s.getRange(2, 1, Math.max(ultima - 1, 1), 1).getValues().findIndex(x => x[0] === r.vecchio.voce);
+        if (i < 0) return out({ errore: 'Questa spesa è cambiata nel frattempo: ricarica la pagina' });
+        riga = i + 2;
+      }
+      if (!n) { s.deleteRow(riga); return out({ ok: true }); }
+      if (!riga) { riga = ultima + 1; s.getRange(ultima, 1, 1, 3).copyTo(s.getRange(riga, 1, 1, 3)); }
+      s.getRange(riga, 1, 1, 3).setValues([[n.voce, n.importo === '' ? '' : Number(n.importo), n.stato || '']]);
       return out({ ok: true });
     }
     if (r.azione === 'giorno') { // data (aaaa-mm-gg) + dati: si cambiano solo i campi presenti
