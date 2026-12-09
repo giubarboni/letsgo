@@ -47,7 +47,8 @@
   .locate { position: fixed; z-index: 6; top: 16px; right: 16px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--ink); box-shadow: 0 4px 16px rgba(60, 45, 20, .18); cursor: pointer; }
   .locate[hidden] { display: none; }
   @media (max-width: 700px) { .locate { top: calc(env(safe-area-inset-top) + 12px); right: 12px; } }
-  .mday { margin: 12px 0 2px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .mday { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 2px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .mday .btn { padding: 5px 10px; font-size: 12px; }
   .stop, [data-n] { cursor: pointer; }
   ol li[data-n]:hover .t { text-decoration: underline; }
   .modal { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgba(30, 22, 10, .45); }
@@ -281,13 +282,24 @@ const sheet = modal.firstChild;
 const closeTappa = () => { modal.hidden = true; };
 modal.addEventListener('click', e => { if (e.target === modal) closeTappa(); });
 
-let T = [], C = {}; // tappe dal foglio, contenuti da tappe.md (o, per le tappe nuove, da Wikipedia)
+let T = [], C = {}, D = null; // D: dati del foglio (servono per modificare una notte)
+const PIU = d => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + 1); return x.toISOString().slice(0, 10); };
+// Modifica di una notte (una riga di Programma): per spostarla su un'altra tappa si cambia la tappa; un nome nuovo crea una tappa nuova.
+function modificaGiorno(g) {
+  const r = D.giorni.find(x => x[0] === g.data), nomi = [...new Set(T.map(t => t.nome))], dato = { tappa: r[1], tipo: r[2], cosa: r[4], dormiamo: r[5], stato: r[6], link: r[7], prezzo: r[8] };
+  formModale(GIORNO(g.data) + (g.notte ? '' : ' (ultimo giorno)'), [['tappa', 'Tappa', nomi], ['nuova', 'Oppure una tappa nuova (nome)', 'text'], ['tipo', 'Tipo', Object.keys(TIPI)], ['cosa', 'Cosa facciamo', 'textarea'], ['dormiamo', 'Dormiamo', 'text'], ['stato', 'Stato notte', ['Da prenotare', 'Prenotato']], ['link', 'Link alloggio', 'url'], ['prezzo', 'Prezzo del soggiorno (€)', 'number']], dato, async v => {
+    const { nuova, ...dati } = v; if (nuova) dati.tappa = nuova;
+    try { sessionStorage.setItem('riapri', g.data); } catch {}
+    await scrivi('giorno', { data: g.data, dati });
+  });
+} // tappe dal foglio, contenuti da tappe.md (o, per le tappe nuove, da Wikipedia)
 const NOTTI = n => n ? `${n} ${n === 1 ? 'notte' : 'notti'}` : '';
 function openTappa(n) {
   const t = T[n - 1], c = C[t.slug];
   sheet.replaceChildren();
   const head = el('div', 'mhead'), titles = el('div');
-  titles.append(el('h2', '', t.nome), el('div', 'mmeta', NOTTI(t.notti)));
+  const ultimo = t.giorni.at(-1), fine = ultimo.notte ? PIU(ultimo.data) : ultimo.data;
+  titles.append(el('h2', '', t.nome), el('div', 'mmeta', [INTERVALLO(t.giorni[0].data, fine), NOTTI(t.notti)].filter(Boolean).join(' · ')));
   const x = el('button', 'mclose', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Chiudi'); x.onclick = closeTappa;
   head.append(titles, x); sheet.append(head);
   modal.hidden = false; sheet.scrollTop = 0;
@@ -308,13 +320,11 @@ function openTappa(n) {
     if (c?.desc) extra.append(el('p', 'mdesc', c.desc));
   };
   if (c) riempi(c); else automatico(t).then(a => { if (extra.isConnected) riempi(a); });
-  const giorni = t.giorni.filter(g => g.cosa);
-  if (giorni.length) {
-    sheet.append(el('div', 'mlabel', t.giorni.length > 1 ? 'Giorno per giorno' : 'Cosa facciamo'));
-    for (const g of giorni) {
-      if (t.giorni.length > 1) sheet.append(el('div', 'mday', GIORNO(g.data)));
-      const ul = el('ul', 'mtodo'); g.cosa.split('\n').forEach(r => ul.append(el('li', '', r))); sheet.append(ul);
-    }
+  sheet.append(el('div', 'mlabel', t.giorni.length > 1 ? 'Giorno per giorno' : 'Cosa facciamo'));
+  for (const g of t.giorni) {
+    const h = el('div', 'mday'), b = el('button', 'btn', 'Modifica'); b.type = 'button'; b.onclick = () => modificaGiorno(g);
+    h.append(el('span', '', GIORNO(g.data) + (g.notte ? '' : ' · ultimo giorno')), b); sheet.append(h);
+    if (g.cosa) { const ul = el('ul', 'mtodo'); g.cosa.split('\n').forEach(r => ul.append(el('li', '', r))); sheet.append(ul); }
   }
 }
 
@@ -378,7 +388,7 @@ addEventListener('viaggio', () => { // il foglio è cambiato: la mappa riparte (
   location.reload();
 });
 Promise.all([viaggio(), contenuti().catch(() => ({}))]).then(([d, c]) => {
-  T = tappe(d); C = c;
+  D = d; T = tappe(d); C = c;
   document.getElementById('list').innerHTML = T.map(t => `
     <li data-n="${t.n}"><span class="n"><svg viewBox="-16 -16 32 32"><use href="#s-${t.tipo}" fill="var(--tappa)"/><text y="5.5" text-anchor="middle" font-size="16" font-weight="700" fill="var(--tappa-num)">${t.n}</text></svg></span>
     <div><div class="head"><span class="t">${t.nome}</span>
@@ -391,6 +401,7 @@ Promise.all([viaggio(), contenuti().catch(() => ({}))]).then(([d, c]) => {
   goSnap(saved ? saved.i : 1, true); fit(); // subito: senza animazione al primo disegno
   if (saved) { ({ tx, ty } = saved); sc = Math.max(minSc, saved.sc); apply(); }
   setTimeout(() => panel.classList.remove('drag'), 50);
+  try { const g = sessionStorage.getItem('riapri'); sessionStorage.removeItem('riapri'); const t = g && T.find(t => t.giorni.some(x => x.data === g)); if (t) openTappa(t.n); } catch {} // dopo una modifica si torna alla scheda della tappa
 }).catch(() => document.getElementById('list').innerHTML = '<li><div>Dati non disponibili.</div></li>');
 </script>
 </body>

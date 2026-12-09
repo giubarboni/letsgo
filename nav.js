@@ -24,6 +24,7 @@ async function scrivi(azione, dati) {
   if (r.errore) throw new Error(r.errore);
   const d = await fetch(FOGLIO).then(x => x.json());
   localStorage.setItem('viaggio', JSON.stringify(d));
+  try { sessionStorage.removeItem('ricarica'); } catch {} // la mappa si ricarica subito (di solito al massimo una volta al minuto)
   dispatchEvent(new CustomEvent('viaggio', { detail: d }));
 }
 
