@@ -25,7 +25,7 @@ function GUIDA(da, a) {
   return ore;
 }
 
-// Cosa legge il sito (nient'altro): Viaggio B2:B6, Programma A:I, Voli A:M, Auto A:P, Valigia A, Alloggi A:L.
+// Cosa legge il sito (nient'altro): Viaggio B2:B6, Programma A:I, Voli A:N, Auto A:P, Valigia A, Alloggi A:L.
 function doGet() {
   const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
   const leggi = (scheda, colonne) => ss.getSheetByName(scheda).getRange(1, 1, ss.getSheetByName(scheda).getLastRow(), colonne).getValues().slice(1);
@@ -40,14 +40,15 @@ function doGet() {
   const uscita = {
     viaggio: { partenza: viaggio[0], ritorno: viaggio[1], persone: viaggio[2], paese: paese, cittaPartenza: viaggio[4] },
     giorni, coordinate,
-    voli: righe('Voli', 13), auto: righe('Auto', 16), valigia,
+    voli: righe('Voli', 14), auto: righe('Auto', 16), valigia,
     alloggi: ss.getSheetByName('Alloggi') ? righe('Alloggi', 12) : []
   };
   return ContentService.createTextOutput(JSON.stringify(uscita)).setMimeType(ContentService.MimeType.JSON);
 }
 
 // Scrittura dal sito. Nessun codice: chi conosce l'indirizzo dello script può scrivere (l'indirizzo sta nel repository).
-// Schede: Alloggi e Valigia. Alloggi: azione "alloggio" con vecchio (riga com'era, null se nuova) e nuovo (riga come deve diventare, null per eliminare).
+// Schede: Alloggi, Valigia e Voli (un volo per riga e per passeggero). Alloggi: azione "alloggio" con vecchio (riga com'era, null se nuova) e nuovo (riga come deve diventare, null per eliminare).
+const COL_VOLI = ['volo', 'data', 'da', 'a', 'numero', 'oraP', 'oraA', 'stato', 'prezzo', 'linkCarta', 'linkInfo', 'bagagli', 'infoBagagli', 'passeggero'];
 const COL_ALLOGGI = ['tappa', 'struttura', 'link', 'arrivo', 'partenza', null, 'stato', 'prezzo', 'pagato', null, 'chi', 'scadenza']; // null = formule del foglio, non si toccano
 
 function doPost(e) {
@@ -56,6 +57,8 @@ function doPost(e) {
   try {
     lock.waitLock(20000);
     const r = JSON.parse(e.postData.contents);
+    const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
+    const giorno = v => v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v);
     if (r.azione === 'valigia') { // r.op: aggiungi (dopo = riga dopo cui inserire), modifica o elimina (riga + vecchio = testo com'era, per controllo)
       const v = SpreadsheetApp.getActive().getSheetByName('Valigia');
       if (r.op === 'aggiungi') { if (!r.testo) return out({ errore: 'Testo vuoto' }); v.insertRowAfter(r.dopo); v.getRange(r.dopo + 1, 1).setValue(r.testo); return out({ ok: true }); }
@@ -63,9 +66,36 @@ function doPost(e) {
       if (r.op === 'elimina') v.deleteRow(r.riga); else if (r.op === 'modifica' && r.testo) v.getRange(r.riga, 1).setValue(r.testo); else return out({ errore: 'Operazione non valida' });
       return out({ ok: true });
     }
+    if (r.azione === 'volo') { // vecchio: volo, data, numero, passeggero (null se nuovo); nuovo: i 14 campi (+ passeggeri = lista, per un volo nuovo), null per eliminare
+      const s = ss.getSheetByName('Voli'), ultima = s.getLastRow(), n = r.nuovo;
+      if (n && (!n.data || !n.da || !n.a)) return out({ errore: 'Servono data, partenza e arrivo' });
+      let righe = [];
+      if (r.vecchio) {
+        const v = s.getRange(2, 1, Math.max(ultima - 1, 1), 14).getValues(), o = r.vecchio;
+        const i = v.findIndex(x => x[0] === o.volo && giorno(x[1]) === o.data && x[4] === o.numero && x[13] === o.passeggero);
+        if (i < 0) return out({ errore: 'Questo volo è cambiato nel frattempo: ricarica la pagina' });
+        righe = [i + 2];
+      } else {
+        const chi = (n.passeggeri || []).filter(Boolean);
+        if (!chi.length) return out({ errore: 'Scegli almeno un passeggero' });
+        chi.forEach((p, k) => { const nr = ultima + 1 + k; s.getRange(ultima, 1, 1, 14).copyTo(s.getRange(nr, 1, 1, 14)); righe.push(nr); n['passeggero_' + nr] = p; });
+      }
+      if (!n) { s.deleteRow(righe[0]); return out({ ok: true }); }
+      righe.forEach(riga => {
+        COL_VOLI.forEach((k, i) => {
+          let v = k === 'passeggero' && !r.vecchio ? n['passeggero_' + riga] : n[k] ?? '';
+          const c = s.getRange(riga, i + 1);
+          if (r.vecchio && giorno(c.getValue()) === String(v)) return; // invariato: non si tocca (così restano le formule del foglio)
+          if (k === 'data') v = new Date(v + 'T12:00:00');
+          else if (k === 'prezzo' || k === 'bagagli') v = v === '' ? '' : Number(v);
+          else if (k === 'oraP' || k === 'oraA') c.setNumberFormat('@'); // le ore restano testo, come nel foglio
+          c.setValue(v);
+        });
+      });
+      return out({ ok: true });
+    }
     if (r.azione !== 'alloggio') return out({ errore: 'Azione sconosciuta' });
-    const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone(), s = ss.getSheetByName('Alloggi'), ultima = s.getLastRow();
-    const giorno = v => v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v);
+    const s = ss.getSheetByName('Alloggi'), ultima = s.getLastRow();
     const n = r.nuovo;
     if (n && (!n.tappa || !n.arrivo || !n.partenza || n.partenza <= n.arrivo)) return out({ errore: 'Servono tappa e date (partenza dopo arrivo)' });
     // Riga da cambiare: si ritrova per tappa, struttura, arrivo e partenza (nel foglio non c'è un numero di riga stabile)

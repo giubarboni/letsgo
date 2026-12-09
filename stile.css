@@ -66,3 +66,15 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Gen
 @media (display-mode: standalone) {
   body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; z-index: 9; height: calc(env(safe-area-inset-top) + 14px); background: linear-gradient(rgba(0, 0, 0, .35), transparent); pointer-events: none; }
 }
+
+/* Modulo in finestra (formModale) */
+.modulo { display: grid; gap: 10px; }
+.modulo label, .modulo .gruppo > span { display: grid; gap: 4px; color: var(--muted); font-size: 13px; }
+.modulo input:not([type=checkbox]), .modulo select, .modulo textarea { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card, var(--bg)); color: var(--ink); font: inherit; font-size: 16px; }
+.modulo .coppia { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modulo .persone { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; }
+.modulo .casella { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 15px; }
+.modulo .err { margin: 0; color: var(--ink); font-weight: 600; }
+.modulo .azioni { display: flex; flex-wrap: wrap; gap: 8px; }
+.modulo .azioni .btn { margin-top: 6px; }
+.dlg:has(.modulo) { max-height: 90vh; overflow-y: auto; }

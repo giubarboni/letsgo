@@ -27,6 +27,34 @@ async function scrivi(azione, dati) {
   dispatchEvent(new CustomEvent('viaggio', { detail: d }));
 }
 
+const PERSONE = ['Giulio', 'Elena', 'Giada', 'Lollo'];
+// Modulo in finestra, uguale per tutte le schede. righe: [chiave, nome, tipo] oppure due insieme (stessa riga); tipo = text, url, date, number, time, textarea,
+// 'persone' (caselle, valore = lista) o una lista di scelte (menu). salva(valori) ed elimina() tornano una promessa: se falliscono, l'errore si legge nel modulo.
+function formModale(titolo, righe, dato, salva, elimina, obbligatori = []) {
+  const f = el('form', 'modulo'), leggi = {}, err = el('p', 'err'), az = el('div', 'azioni'), ok = el('button', 'btn', 'Salva');
+  const campo = ([k, nome, tipo]) => {
+    if (tipo === 'persone') {
+      const w = el('div', 'persone'), cb = PERSONE.map(p => { const l = el('label', 'casella'), c = el('input'); c.type = 'checkbox'; c.checked = true; c.value = p; l.append(c, p); w.append(l); return c; });
+      leggi[k] = () => cb.filter(c => c.checked).map(c => c.value); const b = el('div', 'gruppo'); b.append(el('span', '', nome), w); return b;
+    }
+    const l = el('label', '', nome), i = Array.isArray(tipo) ? el('select') : tipo === 'textarea' ? el('textarea') : el('input'), v = dato[k] ?? '';
+    if (Array.isArray(tipo)) for (const o of (tipo.includes(v) ? tipo : [v, ...tipo])) i.append(new Option(o || '—', o));
+    else if (tipo === 'textarea') i.rows = 3;
+    else { i.type = tipo; if (tipo === 'number') { i.step = '0.01'; i.min = '0'; i.inputMode = 'decimal'; } }
+    i.value = v; i.required = obbligatori.includes(k); leggi[k] = () => i.value.trim(); l.append(i); return l;
+  };
+  for (const r of righe) { if (Array.isArray(r[0])) { const g = el('div', 'coppia'); r.forEach(x => g.append(campo(x))); f.append(g); } else f.append(campo(r)); }
+  ok.type = 'submit'; az.append(ok);
+  const vai = async fn => {
+    err.textContent = ''; const b = [...az.children]; b.forEach(x => x.disabled = true); ok.textContent = 'Salvo…';
+    try { await fn(); document.querySelector('.dlg-ov')?.remove(); }
+    catch (x) { err.textContent = x.message === 'Failed to fetch' ? 'Serve la rete per salvare' : x.message; b.forEach(y => y.disabled = false); ok.textContent = 'Salva'; }
+  };
+  f.onsubmit = e => { e.preventDefault(); vai(() => salva(Object.fromEntries(Object.entries(leggi).map(([k, g]) => [k, g()])))); };
+  if (elimina) { const del = el('button', 'btn', 'Elimina'); del.type = 'button'; del.onclick = () => confirm('Eliminare dal foglio? Se vuoi solo tenerne traccia, usa lo stato Cancellato.') && vai(elimina); az.append(del); }
+  f.append(err, az); modale(titolo, f);
+}
+
 // Formati: "28 dic", "28–29 dic", "430,51 €", "6,5 h"
 const GIORNO = d => new Date(d + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }).replace('.', '');
 const INTERVALLO = (da, a) => da === a ? GIORNO(da) : da.slice(0, 7) === a.slice(0, 7) ? `${+da.slice(8)}–${GIORNO(a)}` : `${GIORNO(da)} – ${GIORNO(a)}`;

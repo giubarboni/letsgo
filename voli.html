@@ -37,6 +37,8 @@
   .t-bag button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
   .t-stub .btn { padding: 9px 12px; font-size: 13px; }
   .t-price { font-size: 18px; font-weight: 700; }
+  .aggiungi { margin-bottom: 16px; }
+  .chi { margin: 24px 0 12px; font-size: 18px; }
 </style>
 </head>
 <body data-page="voli">
@@ -46,7 +48,8 @@
 // Logo per codice della compagnia (le prime due lettere del numero volo); senza logo, il segnaposto.
 const LOGHI = { FR: 'loghi/ryanair.svg' };
 const STATO = { 'Prenotato': 'ok' };
-function biglietto([, data, da, a, numero, oraP, oraA, stato, prezzo, linkCarta, linkInfo, bagagli, infoBagagli]) {
+function biglietto(riga, d) {
+  const [, data, da, a, numero, oraP, oraA, stato, prezzo, linkCarta, linkInfo, bagagli, infoBagagli] = riga;
   const t = el('section', 'ticket'), logo = LOGHI[numero.slice(0, 2)] || 'loghi/placeholder.svg', bag = bagagli !== '' || infoBagagli;
   t.innerHTML = `
     <div class="t-top"><div class="t-air"><img src="${logo}" alt=""><span>${numero || 'Volo'}</span></div><div class="t-date">${GIORNO(data)}<span class="stato ${STATO[stato] || ''}">${stato}</span></div></div>
@@ -60,12 +63,25 @@ function biglietto([, data, da, a, numero, oraP, oraA, stato, prezzo, linkCarta,
       <div class="t-price">${EURO(prezzo)}</div></div><div class="actions"></div></div>`;
   if (infoBagagli) t.querySelector('.t-bag button').onclick = () => modale('Bagagli ammessi', (() => { const ul = el('ul'); infoBagagli.split('\n').forEach(x => ul.append(el('li', '', x))); return ul; })());
   bottoni(t.querySelector('.actions'), [["Carta d'imbarco", linkCarta], ['Maggiori informazioni', linkInfo]]);
+  const m = el('button', 'btn', 'Modifica'); m.type = 'button'; m.onclick = () => modulo(d, riga); t.querySelector('.actions').append(m);
   return t;
 }
 // la tacca sta sulla linea tratteggiata, all'inizio della parte bassa: si ricalcola se cambia la larghezza
 const tacche = () => document.querySelectorAll('.ticket').forEach(t => t.style.setProperty('--cy', t.querySelector('.t-stub').offsetTop + 'px'));
+// Aggiungere (riga assente: si scelgono i passeggeri) o modificare un biglietto: scrive nel foglio tramite scrivi() (nav.js).
+const CAMPI = ['volo', 'data', 'da', 'a', 'numero', 'oraP', 'oraA', 'stato', 'prezzo', 'linkCarta', 'linkInfo', 'bagagli', 'infoBagagli', 'passeggero'];
+function modulo(d, riga) {
+  const dato = riga ? Object.fromEntries(CAMPI.map((k, i) => [k, riga[i]])) : { volo: 'Andata', stato: 'Da prenotare' };
+  const righe = [['volo', 'Volo', ['Andata', 'Ritorno', 'Altro']], riga ? ['passeggero', 'Passeggero', PERSONE] : ['passeggeri', 'Passeggeri', 'persone'], ['data', 'Data', 'date'], [['da', 'Da', 'text'], ['a', 'A', 'text']], ['numero', 'Numero volo', 'text'], [['oraP', 'Ora partenza', 'time'], ['oraA', 'Ora arrivo', 'time']], ['stato', 'Stato', ['Da prenotare', 'Prenotato']], ['prezzo', 'Prezzo (€)', 'number'], ['linkCarta', 'Link carta d’imbarco', 'url'], ['linkInfo', 'Link maggiori informazioni', 'url'], ['bagagli', 'Bagagli (n.)', 'number'], ['infoBagagli', 'Info bagagli, una per riga', 'textarea']];
+  const vecchio = riga ? { volo: riga[0], data: riga[1], numero: riga[4], passeggero: riga[13] } : null;
+  formModale(riga ? 'Modifica volo' : 'Aggiungi volo', righe, dato, nuovo => scrivi('volo', { vecchio, nuovo }), riga && (() => scrivi('volo', { vecchio, nuovo: null })), ['data', 'da', 'a']);
+}
 pagina(d => {
-  d.voli.forEach(v => root.append(biglietto(v)));
+  const nuovo = el('button', 'btn aggiungi', 'Aggiungi volo'); nuovo.type = 'button'; nuovo.onclick = () => modulo(d); root.append(nuovo);
+  // Un biglietto per persona: si raggruppa per passeggero (le righe senza nome vanno sotto "Tutti")
+  const per = {};
+  for (const v of d.voli) (per[v[13] || 'Tutti'] ||= []).push(v);
+  for (const [chi, voli] of Object.entries(per)) { if (Object.keys(per).length > 1) root.append(el('h2', 'chi', chi)); voli.forEach(v => root.append(biglietto(v, d))); }
   tacche(); addEventListener('resize', tacche);
 });
 </script>

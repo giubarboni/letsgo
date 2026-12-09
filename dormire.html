@@ -39,14 +39,6 @@
   .annullati summary { cursor: pointer; color: var(--muted); font-size: 14px; font-weight: 600; }
   .annullati .stays { margin-top: 12px; }
   .stay.annullato { opacity: .65; }
-  .modulo { display: grid; gap: 10px; }
-  .modulo label { display: grid; gap: 4px; color: var(--muted); font-size: 13px; }
-  .modulo input, .modulo select { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card, var(--bg)); color: var(--ink); font: inherit; font-size: 16px; }
-  .modulo .coppia { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .modulo .err { margin: 0; color: var(--ink); font-weight: 600; }
-  .modulo .azioni { display: flex; flex-wrap: wrap; gap: 8px; }
-  .modulo .azioni .btn { margin-top: 6px; }
-  .dlg:has(.modulo) { max-height: 90vh; overflow-y: auto; }
   .aggiungi { margin-bottom: 16px; }
   .credits { margin-top: 32px; color: var(--muted); font-size: 12px; }
   .credits summary { cursor: pointer; }
@@ -61,30 +53,15 @@
 const PIN = 'M529.5-510.5Q550-531 550-560t-20.5-49.5Q509-630 480-630t-49.5 20.5Q410-589 410-560t20.5 49.5Q451-490 480-490t49.5-20.5ZM480-159q133-121 196.5-219.5T740-552q0-118-75.5-193T480-820q-109 0-184.5 75T220-552q0 75 65 173.5T480-159Zm0 79Q319-217 239.5-334.5T160-552q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 100-79.5 217.5T480-80Zm0-480Z', TEL = 'M795-120q-116 0-236.5-56T335-335Q232-438 176-558.5T120-795q0-19.29 12.86-32.14Q145.71-840 165-840h140q14 0 24 10t14 25l26.93 125.64Q372-665 369.5-653.5t-10.73 19.73L259-533q26 44 55 82t64 72q37 38 78 69.5t86 55.5l95-98q10-11 23.15-15 13.15-4 25.85-2l119 26q15 4 25 16.04 10 12.05 10 26.96v135q0 19.29-12.86 32.14Q814.29-120 795-120ZM229-588l81-82-23-110H180q2 42 13.5 88.5T229-588Zm369 363q41 19 89 31t93 14v-107l-103-21-79 83ZM229-588Zm369 363Z';
 const GO = 'm242-246-42-42 412-412H234v-60h480v480h-60v-378L242-246Z';
 const STATO = { 'Prenotato': 'ok' };
-const PERSONE = ['Giulio', 'Elena', 'Giada', 'Lollo'];
-// Modulo per aggiungere (v assente) o modificare un alloggio: scrive nel foglio tramite scrivi() (nav.js).
+// Aggiungere (v assente) o modificare un alloggio: scrive nel foglio tramite scrivi() (nav.js).
 function modulo(d, v) {
-  const nomi = [...new Set(tappe(d).map(t => t.nome))], dato = { tappa: v?.tappa ?? '', struttura: v?.struttura ?? '', link: v?.link ?? '', arrivo: v?.da ?? '', partenza: v?.a ?? '', stato: v?.stato ?? 'Da prenotare', prezzo: v?.prezzo ?? '', pagato: v?.pagato || '', chi: v?.chi ?? '', scadenza: v?.scadenza ?? '' };
-  const CAMPI = [['tappa', 'Tappa', nomi], ['struttura', 'Alloggio', 'text'], ['link', 'Link (Airbnb, Booking…)', 'url'], [['arrivo', 'Arrivo', 'date'], ['partenza', 'Partenza', 'date']], ['stato', 'Stato', ['Da prenotare', 'Prenotato', 'Cancellato']], [['prezzo', 'Prezzo totale (€)', 'number'], ['pagato', 'Pagato (€)', 'number']], ['chi', 'Chi ha prenotato', ['', ...PERSONE]], ['scadenza', 'Cancellazione gratuita fino al', 'date']];
-  const f = el('form', 'modulo'), c = {};
-  const campo = ([k, nome, tipo]) => {
-    const l = el('label', '', nome), i = Array.isArray(tipo) ? el('select') : el('input');
-    if (Array.isArray(tipo)) for (const o of (tipo.includes(dato[k]) ? tipo : [dato[k], ...tipo])) i.append(new Option(o || '—', o)); else { i.type = tipo; if (tipo === 'number') { i.step = '0.01'; i.min = '0'; i.inputMode = 'decimal'; } }
-    i.value = dato[k]; i.required = ['tappa', 'arrivo', 'partenza'].includes(k); c[k] = i; l.append(i); return l;
-  };
-  for (const r of CAMPI) { if (Array.isArray(r[0])) { const g = el('div', 'coppia'); r.forEach(x => g.append(campo(x))); f.append(g); } else f.append(campo(r)); }
-  const err = el('p', 'err'), salva = el('button', 'btn', 'Salva'), az = el('div', 'azioni');
-  salva.type = 'submit';
-  az.append(salva);
-  const invia = async nuovo => {
-    err.textContent = ''; const b = [...az.children]; b.forEach(x => x.disabled = true); salva.textContent = 'Salvo…';
-    try { await scrivi('alloggio', { vecchio: v ? { tappa: v.tappa, struttura: v.struttura, arrivo: v.da, partenza: v.a } : null, nuovo });  document.querySelector('.dlg-ov')?.remove(); }
-    catch (x) { err.textContent = x.message === 'Failed to fetch' ? 'Serve la rete per salvare' : x.message; b.forEach(y => y.disabled = false); salva.textContent = 'Salva'; }
-  };
-  f.onsubmit = e => { e.preventDefault(); if (c.partenza.value <= c.arrivo.value) { err.textContent = 'La partenza deve essere dopo l’arrivo'; return; } invia(Object.fromEntries(Object.entries(c).map(([k, i]) => [k, i.value.trim()]))); };
-  if (v) { const del = el('button', 'btn', 'Elimina'); del.type = 'button'; del.onclick = () => confirm('Eliminare questo alloggio dal foglio? Se l’hai solo cancellato, usa lo stato Cancellato.') && invia(null); az.append(del); }
-  f.append(err, az);
-  modale(v ? 'Modifica alloggio' : 'Aggiungi alloggio', f);
+  const nomi = [...new Set(tappe(d).map(t => t.nome))], dato = { tappa: v?.tappa, struttura: v?.struttura, link: v?.link, arrivo: v?.da, partenza: v?.a, stato: v?.stato ?? 'Da prenotare', prezzo: v?.prezzo, pagato: v?.pagato || '', chi: v?.chi, scadenza: v?.scadenza };
+  const righe = [['tappa', 'Tappa', nomi], ['struttura', 'Alloggio', 'text'], ['link', 'Link (Airbnb, Booking…)', 'url'], [['arrivo', 'Arrivo', 'date'], ['partenza', 'Partenza', 'date']], ['stato', 'Stato', ['Da prenotare', 'Prenotato', 'Cancellato']], [['prezzo', 'Prezzo totale (€)', 'number'], ['pagato', 'Pagato (€)', 'number']], ['chi', 'Chi ha prenotato', ['', ...PERSONE]], ['scadenza', 'Cancellazione gratuita fino al', 'date']];
+  const vecchio = v ? { tappa: v.tappa, struttura: v.struttura, arrivo: v.da, partenza: v.a } : null;
+  formModale(v ? 'Modifica alloggio' : 'Aggiungi alloggio', righe, dato, nuovo => {
+    if (nuovo.partenza <= nuovo.arrivo) throw new Error('La partenza deve essere dopo l’arrivo');
+    return scrivi('alloggio', { vecchio, nuovo });
+  }, v && (() => scrivi('alloggio', { vecchio, nuovo: null })), ['tappa', 'arrivo', 'partenza']);
 }
 // Righe in più della scheda Alloggi: pagamenti, chi ha prenotato, scadenza, alternativa, notti fuori tappa.
 const dettagli = v => [
