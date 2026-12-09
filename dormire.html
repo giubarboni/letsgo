@@ -73,7 +73,7 @@ const dettagli = v => [
 ].filter(Boolean).map(([k, t]) => `<span class="stay-note ${k}">${t}</span>`).join('');
 function stay(v, paese, c, d) {
   // Indicazioni: Google Maps verso la struttura (finché manca, verso la tappa)
-  const dest = encodeURIComponent(v.struttura ? `${v.struttura}, ${v.tappa}, ${paese}` : `${v.tappa}, ${paese}`), foto = c?.alloggio?.src;
+  const dest = encodeURIComponent(v.struttura ? `${v.struttura}, ${v.tappa}, ${paese}` : `${v.tappa}, ${paese}`), foto = v.foto || c?.alloggio?.src; // prima la foto dell'annuncio, poi quella della tappa
   const a = el('article', v.fuori?.length ? 'stay troppo' : 'stay');
   a.innerHTML = `
     <div class="stay-txt"><div><b>${v.tappa}</b><span>${v.struttura || 'Da scegliere'}</span></div>

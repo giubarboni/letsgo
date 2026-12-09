@@ -25,7 +25,7 @@ function GUIDA(da, a) {
   return ore;
 }
 
-// Cosa legge il sito (nient'altro): Viaggio B2:B6, Programma A:I, Voli A:N, Auto A:P, Valigia A, Alloggi A:L.
+// Cosa legge il sito (nient'altro): Viaggio B2:B6, Programma A:I, Voli A:N, Auto A:P, Valigia A, Alloggi A:M.
 function doGet() {
   const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
   const leggi = (scheda, colonne) => ss.getSheetByName(scheda).getRange(1, 1, ss.getSheetByName(scheda).getLastRow(), colonne).getValues().slice(1);
@@ -41,7 +41,7 @@ function doGet() {
     viaggio: { partenza: viaggio[0], ritorno: viaggio[1], persone: viaggio[2], paese: paese, cittaPartenza: viaggio[4] },
     giorni, coordinate,
     voli: righe('Voli', 14), auto: righe('Auto', 16), valigia,
-    alloggi: ss.getSheetByName('Alloggi') ? righe('Alloggi', 12) : []
+    alloggi: ss.getSheetByName('Alloggi') ? righe('Alloggi', 13) : []
   };
   return ContentService.createTextOutput(JSON.stringify(uscita)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -51,7 +51,23 @@ function doGet() {
 const COL_VOLI = ['volo', 'data', 'da', 'a', 'numero', 'oraP', 'oraA', 'stato', 'prezzo', 'linkCarta', 'linkInfo', 'bagagli', 'infoBagagli', 'passeggero'];
 const COL_GIORNO = { tappa: 2, tipo: 3, cosa: 5, dormiamo: 6, stato: 7, link: 8, prezzo: 9 }; // numero di colonna di Programma; Data (A) e Guida (D) sono formule e non si toccano
 const COL_AUTO = ['nome', 'modello', 'totale', 'stato', 'link', 'ritiro', 'riconsegna', null, null, null, 'posti', 'bagagli', 'cambio', 'clima', 'franchigia', 'cauzione']; // null = formule (giorni, prezzo al giorno, a persona)
-const COL_ALLOGGI = ['tappa', 'struttura', 'link', 'arrivo', 'partenza', null, 'stato', 'prezzo', 'pagato', null, 'chi', 'scadenza']; // null = formule del foglio, non si toccano
+const COL_ALLOGGI = ['tappa', 'struttura', 'link', 'arrivo', 'partenza', null, 'stato', 'prezzo', 'pagato', null, 'chi', 'scadenza']; // la colonna M (Foto) si riempie da sola dal link // null = formule del foglio, non si toccano
+
+// Foto di copertina di un annuncio (Airbnb, Booking…): l'immagine che la pagina dichiara per le anteprime. Se non si trova, vuoto.
+function fotoDaLink(link) {
+  if (!/^https?:\/\//.test(link)) return '';
+  try {
+    const h = UrlFetchApp.fetch(link, { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15' } }).getContentText();
+    const m = h.match(/<meta[^>]+property="og:image"[^>]+content="([^"]+)"/);
+    return m ? m[1].replace(/&amp;/g, '&') : '';
+  } catch (x) { return ''; }
+}
+// Da lanciare a mano una volta dall'editor per riempire la foto degli alloggi già nel foglio (poi ci pensa il salvataggio dal sito).
+function riempiFoto() {
+  const s = SpreadsheetApp.getActive().getSheetByName('Alloggi'), n = s.getLastRow() - 1;
+  if (n < 1) return;
+  s.getRange(2, 3, n, 1).getValues().forEach((r, i) => { if (r[0] && !s.getRange(i + 2, 13).getValue()) s.getRange(i + 2, 13).setValue(fotoDaLink(r[0])); });
+}
 
 function doPost(e) {
   const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -140,6 +156,7 @@ function doPost(e) {
       riga = ultima + 1;
       s.getRange(ultima, 1, 1, 12).copyTo(s.getRange(riga, 1, 1, 12));
     }
+    const linkPrima = r.vecchio ? s.getRange(riga, 3).getValue() : '';
     COL_ALLOGGI.forEach((k, i) => {
       if (!k) return;
       let v = n[k] ?? '';
@@ -147,6 +164,8 @@ function doPost(e) {
       else if (k === 'prezzo' || k === 'pagato') v = v === '' ? '' : Number(v);
       s.getRange(riga, i + 1).setValue(v);
     });
+    const foto = s.getRange(riga, 13);
+    if (!n.link) foto.setValue(''); else if (n.link !== linkPrima || !foto.getValue()) foto.setValue(fotoDaLink(n.link)); // foto nuova solo se il link è cambiato (o manca)
     return out({ ok: true });
   } catch (x) {
     return out({ errore: String(x) });

@@ -96,9 +96,9 @@ function alloggi(d) {
   const notti = {};
   for (const t of tappe(d)) for (const g of t.giorni) if (g.notte) (notti[t.slug] ||= new Set()).add(g.data);
   const giorni = (da, a) => { const out = []; for (let x = new Date(da + 'T12:00'), f = new Date(a + 'T12:00'); x < f; x.setDate(x.getDate() + 1)) out.push(x.toISOString().slice(0, 10)); return out; };
-  const tutti = d.alloggi.filter(r => r[0] && r[3] && r[4]).map(([tappa, struttura, link, arrivo, partenza, , stato, prezzo, pagato, , chi, scadenza]) => {
+  const tutti = d.alloggi.filter(r => r[0] && r[3] && r[4]).map(([tappa, struttura, link, arrivo, partenza, , stato, prezzo, pagato, , chi, scadenza, foto]) => {
     const date = giorni(arrivo, partenza), sl = slug(tappa), pag = typeof pagato === 'number' ? pagato : 0;
-    return { tappa, slug: sl, struttura, link, da: arrivo, a: partenza, notti: date.length, date, stato, prezzo, pagato: pag, chi, scadenza,
+    return { tappa, slug: sl, struttura, link, foto, da: arrivo, a: partenza, notti: date.length, date, stato, prezzo, pagato: pag, chi, scadenza,
       daPagare: typeof prezzo === 'number' ? prezzo - pag : '', fuori: stato === 'Prenotato' ? date.filter(x => !notti[sl]?.has(x)) : [] }; // gli avvisi valgono solo per le prenotazioni fatte
   });
   const attivi = tutti.filter(v => v.stato !== 'Cancellato').sort((x, y) => x.da.localeCompare(y.da));
