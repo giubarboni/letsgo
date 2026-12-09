@@ -33,6 +33,7 @@
   .price b { font-size: 26px; }
   .price span { color: var(--muted); font-size: 14px; }
   .price small { display: block; color: var(--muted); font-size: 13px; }
+  .aggiungi { margin-bottom: 16px; }
   .car-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 </style>
 </head>
@@ -52,7 +53,8 @@ const sv = (d, s = 16) => iconaSvg(d, s);
 // Foto delle auto (le cura chi gestisce il sito): per posizione nel foglio; "scala" e "giu" correggono l'inquadratura.
 const FOTO = [{ src: 'foto/auto/1.png' }, { src: 'foto/auto/2.png', scala: 1.2, giu: 10 }];
 const STATO = { 'Prenotato': 'ok' };
-function auto([nome, modello, totale, stato, link, ritiro, riconsegna, giorni, prezzoGiorno, aPersona, posti, bagagli, cambio, clima, franchigia, cauzione], i) {
+function auto(riga, i, d) {
+  const [nome, modello, totale, stato, link, ritiro, riconsegna, giorni, prezzoGiorno, aPersona, posti, bagagli, cambio, clima, franchigia, cauzione] = riga;
   const c = el('article', 'car'), f = FOTO[i] || {}, chip = (ico, v) => v === '' ? '' : `<span class="chip">${ico}${v}</span>`;
   const dettagli = [['ritiro', ritiro, 'Ritiro · '], ['riconsegna', riconsegna, 'Riconsegna · '], ['franchigia', franchigia, 'Franchigia '], ['cauzione', cauzione, 'Cauzione ']].filter(x => x[1] !== '');
   c.innerHTML = `
@@ -65,10 +67,20 @@ function auto([nome, modello, totale, stato, link, ritiro, riconsegna, giorni, p
       <div class="actions"></div>
     </div>`;
   bottoni(c.querySelector('.actions'), [['Maggiori informazioni', link]]);
+  const m = el('button', 'btn', 'Modifica'); m.type = 'button'; m.onclick = () => modulo(riga); c.querySelector('.actions').append(m);
   return c;
 }
+// Aggiungere (riga assente) o modificare un veicolo: scrive nel foglio tramite scrivi() (nav.js). Giorni, prezzo al giorno e a persona sono calcolati dal foglio.
+const CAMPI = ['nome', 'modello', 'totale', 'stato', 'link', 'ritiro', 'riconsegna', null, null, null, 'posti', 'bagagli', 'cambio', 'clima', 'franchigia', 'cauzione'];
+function modulo(riga) {
+  const dato = riga ? Object.fromEntries(CAMPI.map((k, i) => [k, riga[i]])) : { stato: 'Da prenotare' };
+  const righe = [['nome', 'Nome (es. Auto 2, Quad)', 'text'], ['modello', 'Modello e noleggiatore', 'textarea'], ['stato', 'Stato', ['Da prenotare', 'Prenotato']], ['totale', 'Totale noleggio (€)', 'number'], ['link', 'Link maggiori informazioni', 'url'], ['ritiro', 'Ritiro (data, ora, luogo)', 'text'], ['riconsegna', 'Riconsegna', 'text'], [['posti', 'Posti', 'number'], ['bagagli', 'Bagagli', 'text']], [['cambio', 'Cambio (M/A)', ['', 'M', 'A']], ['clima', 'Clima', 'text']], [['franchigia', 'Franchigia (€)', 'number'], ['cauzione', 'Cauzione (€)', 'number']]];
+  const vecchio = riga ? { nome: riga[0], modello: riga[1] } : null;
+  formModale(riga ? 'Modifica veicolo' : 'Aggiungi veicolo', righe, dato, nuovo => scrivi('auto', { vecchio, nuovo }), riga && (() => scrivi('auto', { vecchio, nuovo: null })), ['nome']);
+}
 pagina(d => {
-  const cars = el('div', 'cars'); d.auto.forEach((a, i) => cars.append(auto(a, i))); root.append(cars);
+  const nuovo = el('button', 'btn aggiungi', 'Aggiungi veicolo'); nuovo.type = 'button'; nuovo.onclick = () => modulo(); root.append(nuovo);
+  const cars = el('div', 'cars'); d.auto.forEach((a, i) => cars.append(auto(a, i, d))); root.append(cars);
 });
 </script>
 </body>

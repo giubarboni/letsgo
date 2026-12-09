@@ -47,8 +47,9 @@ function doGet() {
 }
 
 // Scrittura dal sito. Nessun codice: chi conosce l'indirizzo dello script può scrivere (l'indirizzo sta nel repository).
-// Schede: Alloggi, Valigia e Voli (un volo per riga e per passeggero). Alloggi: azione "alloggio" con vecchio (riga com'era, null se nuova) e nuovo (riga come deve diventare, null per eliminare).
+// Schede: Alloggi, Valigia, Voli (un volo per riga e per passeggero) e Auto. Alloggi: azione "alloggio" con vecchio (riga com'era, null se nuova) e nuovo (riga come deve diventare, null per eliminare).
 const COL_VOLI = ['volo', 'data', 'da', 'a', 'numero', 'oraP', 'oraA', 'stato', 'prezzo', 'linkCarta', 'linkInfo', 'bagagli', 'infoBagagli', 'passeggero'];
+const COL_AUTO = ['nome', 'modello', 'totale', 'stato', 'link', 'ritiro', 'riconsegna', null, null, null, 'posti', 'bagagli', 'cambio', 'clima', 'franchigia', 'cauzione']; // null = formule (giorni, prezzo al giorno, a persona)
 const COL_ALLOGGI = ['tappa', 'struttura', 'link', 'arrivo', 'partenza', null, 'stato', 'prezzo', 'pagato', null, 'chi', 'scadenza']; // null = formule del foglio, non si toccano
 
 function doPost(e) {
@@ -64,6 +65,25 @@ function doPost(e) {
       if (r.op === 'aggiungi') { if (!r.testo) return out({ errore: 'Testo vuoto' }); v.insertRowAfter(r.dopo); v.getRange(r.dopo + 1, 1).setValue(r.testo); return out({ ok: true }); }
       if (v.getRange(r.riga, 1).getValue() !== r.vecchio) return out({ errore: 'La lista è cambiata nel frattempo: ricarica la pagina' });
       if (r.op === 'elimina') v.deleteRow(r.riga); else if (r.op === 'modifica' && r.testo) v.getRange(r.riga, 1).setValue(r.testo); else return out({ errore: 'Operazione non valida' });
+      return out({ ok: true });
+    }
+    if (r.azione === 'auto') { // vecchio: nome + modello com'erano (null se nuovo); nuovo: i campi, null per eliminare
+      const s = ss.getSheetByName('Auto'), ultima = s.getLastRow(), n = r.nuovo;
+      if (n && !n.nome) return out({ errore: 'Serve un nome' });
+      let riga = 0;
+      if (r.vecchio) {
+        const i = s.getRange(2, 1, Math.max(ultima - 1, 1), 2).getValues().findIndex(x => x[0] === r.vecchio.nome && x[1] === r.vecchio.modello);
+        if (i < 0) return out({ errore: 'Questo veicolo è cambiato nel frattempo: ricarica la pagina' });
+        riga = i + 2;
+      }
+      if (!n) { s.deleteRow(riga); return out({ ok: true }); }
+      if (!riga) { riga = ultima + 1; s.getRange(ultima, 1, 1, 16).copyTo(s.getRange(riga, 1, 1, 16)); }
+      COL_AUTO.forEach((k, i) => {
+        if (!k) return;
+        let v = n[k] ?? '';
+        if (['totale', 'posti', 'franchigia', 'cauzione'].includes(k) && v !== '') v = Number(v);
+        s.getRange(riga, i + 1).setValue(v);
+      });
       return out({ ok: true });
     }
     if (r.azione === 'volo') { // vecchio: volo, data, numero, passeggero (null se nuovo); nuovo: i 14 campi (+ passeggeri = lista, per un volo nuovo), null per eliminare
