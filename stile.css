@@ -6,6 +6,7 @@
   --sea: #bdd5e3; --land: #eadfc6;
   --card: #f2ebdd; --card-ticket: #f0e9d7; /* come prima (terra 57% / 72% su sfondo), +2 punti di luminosità HSL */
   --tappa: #ee7c40; --tappa-num: var(--land); --tappa-nome: #995029; /* pallini delle tappe e numeri dentro */
+  --avviso: #f0c24b; /* giallo degli avvisi (alloggi di troppo) */
   --ok: #78bd8a; --posizione: #4285f4; /* azzurro del puntino di Google Maps */
   --land-africa: color-mix(in srgb, var(--land) 82%, #5a4a30); --route: #4a3d2a; --route-line: #746855; /* prima: route 70% su terra (#7a6e59), −2 punti di luminosità HSL */ --tag-bg: var(--route-line); --tag-ink: var(--land);
 }

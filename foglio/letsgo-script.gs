@@ -25,7 +25,7 @@ function GUIDA(da, a) {
   return ore;
 }
 
-// Cosa legge il sito (nient'altro): Viaggio B2:B6, Programma A:I, Voli A:M, Auto A:P, Valigia A.
+// Cosa legge il sito (nient'altro): Viaggio B2:B6, Programma A:I, Voli A:M, Auto A:P, Valigia A, Alloggi A:L.
 function doGet() {
   const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
   const leggi = (scheda, colonne) => ss.getSheetByName(scheda).getRange(1, 1, ss.getSheetByName(scheda).getLastRow(), colonne).getValues().slice(1);
@@ -40,7 +40,8 @@ function doGet() {
   const uscita = {
     viaggio: { partenza: viaggio[0], ritorno: viaggio[1], persone: viaggio[2], paese: paese, cittaPartenza: viaggio[4] },
     giorni, coordinate,
-    voli: righe('Voli', 13), auto: righe('Auto', 16), valigia
+    voli: righe('Voli', 13), auto: righe('Auto', 16), valigia,
+    alloggi: ss.getSheetByName('Alloggi') ? righe('Alloggi', 12) : []
   };
   return ContentService.createTextOutput(JSON.stringify(uscita)).setMimeType(ContentService.MimeType.JSON);
 }

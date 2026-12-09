@@ -30,6 +30,15 @@
   .stay-photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
   .stay-go { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--bg) 92%, transparent); color: var(--ink); cursor: pointer; }
   .stay-go:disabled { color: var(--muted); opacity: .75; cursor: not-allowed; }
+  .stay.troppo { background: color-mix(in srgb, var(--avviso) 38%, var(--card)); }
+  .stay-txt .stay-note { font-size: 13px; }
+  .stay-txt .stay-note.warn { color: var(--ink); font-weight: 600; }
+  .avviso { display: inline-flex; align-items: center; gap: 4px; margin-left: 12px; padding: 3px 4px 3px 12px; border-radius: 999px; background: var(--avviso); color: var(--ink); font-size: 13px; font-weight: 600; vertical-align: middle; }
+  .avviso button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+  .annullati { margin-top: 24px; }
+  .annullati summary { cursor: pointer; color: var(--muted); font-size: 14px; font-weight: 600; }
+  .annullati .stays { margin-top: 12px; }
+  .stay.annullato { opacity: .65; }
   .credits { margin-top: 32px; color: var(--muted); font-size: 12px; }
   .credits summary { cursor: pointer; }
   .credits p { margin: 6px 0 0; }
@@ -43,21 +52,43 @@
 const PIN = 'M529.5-510.5Q550-531 550-560t-20.5-49.5Q509-630 480-630t-49.5 20.5Q410-589 410-560t20.5 49.5Q451-490 480-490t49.5-20.5ZM480-159q133-121 196.5-219.5T740-552q0-118-75.5-193T480-820q-109 0-184.5 75T220-552q0 75 65 173.5T480-159Zm0 79Q319-217 239.5-334.5T160-552q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 100-79.5 217.5T480-80Zm0-480Z', TEL = 'M795-120q-116 0-236.5-56T335-335Q232-438 176-558.5T120-795q0-19.29 12.86-32.14Q145.71-840 165-840h140q14 0 24 10t14 25l26.93 125.64Q372-665 369.5-653.5t-10.73 19.73L259-533q26 44 55 82t64 72q37 38 78 69.5t86 55.5l95-98q10-11 23.15-15 13.15-4 25.85-2l119 26q15 4 25 16.04 10 12.05 10 26.96v135q0 19.29-12.86 32.14Q814.29-120 795-120ZM229-588l81-82-23-110H180q2 42 13.5 88.5T229-588Zm369 363q41 19 89 31t93 14v-107l-103-21-79 83ZM229-588Zm369 363Z';
 const GO = 'm242-246-42-42 412-412H234v-60h480v480h-60v-378L242-246Z';
 const STATO = { 'Prenotato': 'ok' };
+// Righe in più della scheda Alloggi: pagamenti, chi ha prenotato, scadenza, alternativa, notti fuori tappa.
+const dettagli = v => [
+  v.daPagare !== undefined && typeof v.prezzo === 'number' ? ['', `Pagato ${EURO(v.pagato)} · Da pagare ${EURO(v.daPagare)}`] : null,
+  v.chi ? ['', `Prenotato da ${v.chi}`] : null,
+  v.scadenza ? ['', `Cancellazione gratuita fino al ${GIORNO(v.scadenza)}`] : null,
+  v.alternativa?.length ? ['', `In alternativa a ${v.alternativa.join(', ')}`] : null,
+  v.fuori?.length ? ['warn', `Notti fuori dalla tappa: ${v.fuori.map(GIORNO).join(', ')}`] : null
+].filter(Boolean).map(([k, t]) => `<span class="stay-note ${k}">${t}</span>`).join('');
 function stay(v, paese, c) {
   // Indicazioni: Google Maps verso la struttura (finché manca, verso la tappa)
   const dest = encodeURIComponent(v.struttura ? `${v.struttura}, ${v.tappa}, ${paese}` : `${v.tappa}, ${paese}`), foto = c?.alloggio?.src;
-  const a = el('article', 'stay');
+  const a = el('article', v.fuori?.length ? 'stay troppo' : 'stay');
   a.innerHTML = `
     <div class="stay-txt"><div><b>${v.tappa}</b><span>${v.struttura || 'Da scegliere'}</span></div>
-      <div><span>${v.notti} ${v.notti === 1 ? 'notte' : 'notti'} · ${INTERVALLO(v.da, v.a)}</span>${v.prezzo === '' ? '' : `<span class="stay-price">${EURO(v.prezzo)}</span>`}<span class="stato ${STATO[v.stato] || ''}">${v.stato}</span></div>
+      <div><span>${v.notti} ${v.notti === 1 ? 'notte' : 'notti'} · ${INTERVALLO(v.da, v.a)}</span>${v.prezzo === '' ? '' : `<span class="stay-price">${EURO(v.prezzo)}</span>`}<span class="stato ${STATO[v.stato] || ''}">${v.stato}</span>${dettagli(v)}</div>
       <div class="stay-act"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener">${iconaSvg(PIN, 18)}Ottieni indicazioni</a><button class="btn stay-tel" type="button" disabled title="Non ancora disponibile">${iconaSvg(TEL, 18)}Contatti</button></div></div>
     <div class="stay-photo">${foto ? `<img src="${foto}" alt="" loading="lazy">` : ''}<button class="stay-go" type="button" aria-label="Maggiori dettagli" title="Non ancora disponibile" disabled>${iconaSvg(GO, 18)}</button></div>`;
   if (v.link) { const b = a.querySelector('.stay-go'); b.disabled = false; b.title = 'Maggiori dettagli'; b.onclick = () => open(v.link, '_blank', 'noopener'); }
   return a;
 }
 pagina(async d => {
-  const c = await contenuti().catch(() => ({})), sg = soggiorni(d), g = el('div', 'stays');
+  const c = await contenuti().catch(() => ({})), A = d.alloggi?.length ? alloggi(d) : null, sg = A ? A.attivi : soggiorni(d), g = el('div', 'stays');
   sg.forEach(v => g.append(stay(v, d.viaggio.paese, c[v.slug]))); root.append(g);
+  // Badge accanto al titolo: alloggi con notti fuori dalla tappa
+  document.querySelectorAll('.avviso').forEach(n => n.remove());
+  if (A?.troppi.length) {
+    const b = el('span', 'avviso', `Alloggi di troppo: ${A.troppi.length}`), i = el('button'); i.type = 'button'; i.setAttribute('aria-label', 'Che cosa significa'); i.innerHTML = iconaSvg(INFO, 18);
+    i.onclick = () => modale('Alloggi di troppo', el('p', '', 'Sono prenotazioni con notti che non coincidono più con le notti della tappa a cui appartengono, per esempio perché la tappa è stata spostata o accorciata.'), el('p', '', 'Il sito non cambia nulla da solo: cambia le date, sposta la prenotazione sulla tappa giusta oppure cancellala e segnala come Cancellato nel foglio.'));
+    b.append(i); document.querySelector('.ptitle').append(b);
+  }
+  // Cancellati: in fondo, chiusi. Pesano solo per quanto è stato pagato e non restituito.
+  if (A?.cancellati.length) {
+    const det = el('details', 'annullati'); det.append(el('summary', '', `Cancellati (${A.cancellati.length})`));
+    const lista = el('div', 'stays');
+    for (const v of A.cancellati) { const a = el('article', 'stay annullato'); a.innerHTML = `<div class="stay-txt"><div><b>${v.struttura || v.tappa}</b><span>${v.tappa} · ${INTERVALLO(v.da, v.a)}</span></div><span class="stay-note">${v.pagato ? `Pagato e non restituito: ${EURO(v.pagato)}` : 'Niente da pagare'}</span></div>`; lista.append(a); }
+    det.append(lista); root.append(det);
+  }
   const cr = el('details', 'credits'); cr.append(el('summary', '', 'Crediti foto'));
   [...new Set(sg.map(v => v.slug))].forEach(sl => { const f = c[sl]?.alloggio; if (!f) return; const p = el('p'), l = el('a', '', f.cred); l.href = f.url; l.target = '_blank'; l.rel = 'noopener'; p.append(`${c[sl].nome}: `, l); cr.append(p); });
   root.append(cr);

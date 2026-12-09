@@ -49,6 +49,25 @@ function soggiorni(d) {
   return out;
 }
 
+// Alloggi dalla scheda Alloggi (una riga per prenotazione, anche più di una per notte).
+// Nessuno spostamento automatico: il sito segnala soltanto.
+//  - di troppo: almeno una notte non è tra le notti della tappa a cui l'alloggio appartiene (si guarda per nome della tappa)
+//  - alternativa: due alloggi non cancellati sulle stesse notti della stessa tappa (non è un errore: serve per ricordare la scadenza)
+//  - cancellati: fuori dall'elenco normale; contano solo per quanto è già stato pagato
+function alloggi(d) {
+  const notti = {};
+  for (const t of tappe(d)) for (const g of t.giorni) if (g.notte) (notti[t.slug] ||= new Set()).add(g.data);
+  const giorni = (da, a) => { const out = []; for (let x = new Date(da + 'T12:00'), f = new Date(a + 'T12:00'); x < f; x.setDate(x.getDate() + 1)) out.push(x.toISOString().slice(0, 10)); return out; };
+  const tutti = d.alloggi.filter(r => r[0] && r[3] && r[4]).map(([tappa, struttura, link, arrivo, partenza, , stato, prezzo, pagato, , chi, scadenza]) => {
+    const date = giorni(arrivo, partenza), sl = slug(tappa), pag = typeof pagato === 'number' ? pagato : 0;
+    return { tappa, slug: sl, struttura, link, da: arrivo, a: partenza, notti: date.length, date, stato, prezzo, pagato: pag, chi, scadenza,
+      daPagare: typeof prezzo === 'number' ? prezzo - pag : '', fuori: date.filter(x => !notti[sl]?.has(x)) };
+  });
+  const attivi = tutti.filter(v => v.stato !== 'Cancellato').sort((x, y) => x.da.localeCompare(y.da));
+  for (const v of attivi) v.alternativa = attivi.filter(w => w !== v && w.slug === v.slug && w.date.some(x => v.date.includes(x))).map(w => w.struttura || w.tappa);
+  return { attivi, cancellati: tutti.filter(v => v.stato === 'Cancellato'), troppi: attivi.filter(v => v.fuori.length) };
+}
+
 // Descrizioni e foto delle tappe: dati/tappe.md (le cura chi gestisce il sito). Chiave: nome della tappa, senza accenti né parentesi.
 const contenuti = () => contenuti.p ||= fetch('dati/tappe.md').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => {
   const out = {};
@@ -137,7 +156,7 @@ const bottoni = (act, lista) => { for (const [l, u] of lista) {
 // Disegna la pagina con i dati del viaggio; se non arrivano e non c'è una copia, lo dice.
 const pagina = disegna => {
   viaggio().then(disegna).catch(() => root.append(el('p', 'intro', 'Dati non disponibili.')));
-  addEventListener('viaggio', e => { root.replaceChildren(); disegna(e.detail); });
+  addEventListener('viaggio', e => { root.replaceChildren(...root.querySelectorAll('.ptitle')); disegna(e.detail); }); // il titolo resta
 };
 
 // Offline: dopo la prima apertura con rete il sito resta sul telefono (sw.js).
