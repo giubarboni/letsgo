@@ -51,8 +51,8 @@ function soggiorni(d) {
 
 // Alloggi dalla scheda Alloggi (una riga per prenotazione, anche più di una per notte).
 // Nessuno spostamento automatico: il sito segnala soltanto.
-//  - di troppo: almeno una notte non è tra le notti della tappa a cui l'alloggio appartiene (si guarda per nome della tappa)
-//  - alternativa: due alloggi non cancellati sulle stesse notti della stessa tappa (non è un errore: serve per ricordare la scadenza)
+//  - di troppo: alloggio Prenotato con almeno una notte fuori dalle notti della sua tappa (si guarda per nome della tappa)
+//  - alternativa: due alloggi Prenotati sulle stesse notti della stessa tappa (non è un errore: serve per ricordare la scadenza)
 //  - cancellati: fuori dall'elenco normale; contano solo per quanto è già stato pagato
 function alloggi(d) {
   const notti = {};
@@ -61,10 +61,10 @@ function alloggi(d) {
   const tutti = d.alloggi.filter(r => r[0] && r[3] && r[4]).map(([tappa, struttura, link, arrivo, partenza, , stato, prezzo, pagato, , chi, scadenza]) => {
     const date = giorni(arrivo, partenza), sl = slug(tappa), pag = typeof pagato === 'number' ? pagato : 0;
     return { tappa, slug: sl, struttura, link, da: arrivo, a: partenza, notti: date.length, date, stato, prezzo, pagato: pag, chi, scadenza,
-      daPagare: typeof prezzo === 'number' ? prezzo - pag : '', fuori: date.filter(x => !notti[sl]?.has(x)) };
+      daPagare: typeof prezzo === 'number' ? prezzo - pag : '', fuori: stato === 'Prenotato' ? date.filter(x => !notti[sl]?.has(x)) : [] }; // gli avvisi valgono solo per le prenotazioni fatte
   });
   const attivi = tutti.filter(v => v.stato !== 'Cancellato').sort((x, y) => x.da.localeCompare(y.da));
-  for (const v of attivi) v.alternativa = attivi.filter(w => w !== v && w.slug === v.slug && w.date.some(x => v.date.includes(x))).map(w => w.struttura || w.tappa);
+  for (const v of attivi) v.alternativa = v.stato !== 'Prenotato' ? [] : attivi.filter(w => w !== v && w.stato === 'Prenotato' && w.slug === v.slug && w.date.some(x => v.date.includes(x))).map(w => w.struttura || w.tappa);
   return { attivi, cancellati: tutti.filter(v => v.stato === 'Cancellato'), troppi: attivi.filter(v => v.fuori.length) };
 }
 
