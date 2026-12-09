@@ -47,7 +47,7 @@ function doGet() {
 }
 
 // Scrittura dal sito. Nessun codice: chi conosce l'indirizzo dello script può scrivere (l'indirizzo sta nel repository).
-// Per ora solo la scheda Alloggi: azione "alloggio" con vecchio (riga com'era, null se nuova) e nuovo (riga come deve diventare, null per eliminare).
+// Schede: Alloggi e Valigia. Alloggi: azione "alloggio" con vecchio (riga com'era, null se nuova) e nuovo (riga come deve diventare, null per eliminare).
 const COL_ALLOGGI = ['tappa', 'struttura', 'link', 'arrivo', 'partenza', null, 'stato', 'prezzo', 'pagato', null, 'chi', 'scadenza']; // null = formule del foglio, non si toccano
 
 function doPost(e) {
@@ -56,6 +56,13 @@ function doPost(e) {
   try {
     lock.waitLock(20000);
     const r = JSON.parse(e.postData.contents);
+    if (r.azione === 'valigia') { // r.op: aggiungi (dopo = riga dopo cui inserire), modifica o elimina (riga + vecchio = testo com'era, per controllo)
+      const v = SpreadsheetApp.getActive().getSheetByName('Valigia');
+      if (r.op === 'aggiungi') { if (!r.testo) return out({ errore: 'Testo vuoto' }); v.insertRowAfter(r.dopo); v.getRange(r.dopo + 1, 1).setValue(r.testo); return out({ ok: true }); }
+      if (v.getRange(r.riga, 1).getValue() !== r.vecchio) return out({ errore: 'La lista è cambiata nel frattempo: ricarica la pagina' });
+      if (r.op === 'elimina') v.deleteRow(r.riga); else if (r.op === 'modifica' && r.testo) v.getRange(r.riga, 1).setValue(r.testo); else return out({ errore: 'Operazione non valida' });
+      return out({ ok: true });
+    }
     if (r.azione !== 'alloggio') return out({ errore: 'Azione sconosciuta' });
     const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone(), s = ss.getSheetByName('Alloggi'), ultima = s.getLastRow();
     const giorno = v => v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v);

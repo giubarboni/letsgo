@@ -22,6 +22,11 @@
   .ibtn { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); cursor: pointer; }
   .ibtn.lbl { width: auto; gap: 6px; padding: 0 14px 0 10px; border-radius: 999px; grid-auto-flow: column; font: inherit; font-size: 14px; font-weight: 600; }
   .card { border: 0; }
+  .list li button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .card .agg { margin-top: 4px; }
+  .campo { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card, var(--bg)); color: var(--ink); font: inherit; font-size: 16px; }
+  .dlg .err { color: var(--ink); font-weight: 600; }
+  .dlg .azioni { display: flex; flex-wrap: wrap; gap: 8px; }
   .ibtn:active { background: color-mix(in srgb, var(--ink) 16%, transparent); }
 </style>
 </head>
@@ -36,9 +41,23 @@ const ibtn = (label, t, conLabel) => {
   b.onclick = async () => { await navigator.clipboard.writeText(t()); vista(OK); setTimeout(() => vista(COPIA), 1500); };
   return b;
 };
-const testo = s => `${s.nome.toUpperCase()}\n${s.voci.map(v => '- ' + v).join('\n')}`;
+const testo = s => `${s.nome.toUpperCase()}\n${s.voci.map(v => '- ' + v.t).join('\n')}`;
 // La lista arriva dal foglio come una colonna: titolo, voci, riga vuota, titolo, voci...
-const sezioni = righe => righe.reduce((out, r) => { if (r === '') out.push(null); else if (!out.length || out.at(-1) === null) out.push({ nome: r, voci: [] }); else out.at(-1).voci.push(r); return out; }, []).filter(Boolean);
+// Ogni voce ricorda la sua riga nel foglio (numero 1-based), così si può modificare dal sito.
+const sezioni = righe => righe.reduce((out, r, i) => { if (r === '') out.push(null); else if (!out.length || out.at(-1) === null) out.push({ nome: r, riga: i + 1, voci: [] }); else out.at(-1).voci.push({ t: r, riga: i + 1 }); return out; }, []).filter(Boolean);
+// Finestra per aggiungere (voce assente) o cambiare/togliere una voce.
+function voce(s, v) {
+  const f = el('form'), i = el('input', 'campo'), err = el('p', 'err'), az = el('div', 'azioni'), salva = el('button', 'btn', 'Salva');
+  i.value = v?.t ?? ''; i.required = true; i.placeholder = 'Che cosa'; salva.type = 'submit'; az.append(salva);
+  const invia = async dati => {
+    err.textContent = ''; [...az.children].forEach(b => b.disabled = true);
+    try { await scrivi('valigia', dati); document.querySelector('.dlg-ov')?.remove(); }
+    catch (x) { err.textContent = x.message === 'Failed to fetch' ? 'Serve la rete per salvare' : x.message; [...az.children].forEach(b => b.disabled = false); }
+  };
+  f.onsubmit = e => { e.preventDefault(); const testo = i.value.trim(); if (testo) invia(v ? { op: 'modifica', riga: v.riga, vecchio: v.t, testo } : { op: 'aggiungi', dopo: (s.voci.at(-1) || s).riga, testo }); };
+  if (v) { const del = el('button', 'btn', 'Elimina'); del.type = 'button'; del.onclick = () => invia({ op: 'elimina', riga: v.riga, vecchio: v.t }); az.append(del); }
+  f.append(i, err, az); modale(v ? s.nome : 'Aggiungi a ' + s.nome, f); i.focus();
+}
 pagina(d => {
   d.sezioni = sezioni(d.valigia);
   const h = document.querySelector('.ptitle'), row = el('div', 'trow'), all = ibtn('Copia tutto', () => d.sezioni.map(testo).join('\n\n'), true);
@@ -46,8 +65,9 @@ pagina(d => {
   for (const s of d.sezioni) {
     const card = el('section', 'card'), head = el('div', 'chead');
     head.append(el('h2', '', s.nome), ibtn('Copia ' + s.nome, () => testo(s)));
-    const ul = el('ul', 'list'); s.voci.forEach(v => ul.append(el('li', '', v)));
-    card.append(head, ul); root.append(card);
+    const ul = el('ul', 'list'), agg = el('button', 'btn agg', 'Aggiungi'); agg.type = 'button'; agg.onclick = () => voce(s);
+    s.voci.forEach(v => { const li = el('li'), b = el('button', '', v.t); b.type = 'button'; b.onclick = () => voce(s, v); li.append(b); ul.append(li); });
+    card.append(head, ul, agg); root.append(card);
   }
 });
 </script>
