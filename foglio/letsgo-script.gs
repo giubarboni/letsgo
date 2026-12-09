@@ -47,8 +47,9 @@ function doGet() {
 }
 
 // Scrittura dal sito. Nessun codice: chi conosce l'indirizzo dello script può scrivere (l'indirizzo sta nel repository).
-// Schede: Alloggi, Valigia, Voli (un volo per riga e per passeggero) e Auto. Alloggi: azione "alloggio" con vecchio (riga com'era, null se nuova) e nuovo (riga come deve diventare, null per eliminare).
+// Schede: Alloggi, Valigia, Voli (un volo per riga e per passeggero) e Auto. Programma: azione "giorno" (una notte = una riga, si ritrova per data). Alloggi: azione "alloggio" con vecchio (riga com'era, null se nuova) e nuovo (riga come deve diventare, null per eliminare).
 const COL_VOLI = ['volo', 'data', 'da', 'a', 'numero', 'oraP', 'oraA', 'stato', 'prezzo', 'linkCarta', 'linkInfo', 'bagagli', 'infoBagagli', 'passeggero'];
+const COL_GIORNO = { tappa: 2, tipo: 3, cosa: 5, dormiamo: 6, stato: 7, link: 8, prezzo: 9 }; // numero di colonna di Programma; Data (A) e Guida (D) sono formule e non si toccano
 const COL_AUTO = ['nome', 'modello', 'totale', 'stato', 'link', 'ritiro', 'riconsegna', null, null, null, 'posti', 'bagagli', 'cambio', 'clima', 'franchigia', 'cauzione']; // null = formule (giorni, prezzo al giorno, a persona)
 const COL_ALLOGGI = ['tappa', 'struttura', 'link', 'arrivo', 'partenza', null, 'stato', 'prezzo', 'pagato', null, 'chi', 'scadenza']; // null = formule del foglio, non si toccano
 
@@ -65,6 +66,14 @@ function doPost(e) {
       if (r.op === 'aggiungi') { if (!r.testo) return out({ errore: 'Testo vuoto' }); v.insertRowAfter(r.dopo); v.getRange(r.dopo + 1, 1).setValue(r.testo); return out({ ok: true }); }
       if (v.getRange(r.riga, 1).getValue() !== r.vecchio) return out({ errore: 'La lista è cambiata nel frattempo: ricarica la pagina' });
       if (r.op === 'elimina') v.deleteRow(r.riga); else if (r.op === 'modifica' && r.testo) v.getRange(r.riga, 1).setValue(r.testo); else return out({ errore: 'Operazione non valida' });
+      return out({ ok: true });
+    }
+    if (r.azione === 'giorno') { // data (aaaa-mm-gg) + dati: si cambiano solo i campi presenti
+      const s = ss.getSheetByName('Programma'), ultima = s.getLastRow(), d = r.dati || {};
+      if ('tappa' in d && !String(d.tappa).trim()) return out({ errore: 'La tappa non può essere vuota' });
+      const i = s.getRange(2, 1, Math.max(ultima - 1, 1), 1).getValues().findIndex(x => giorno(x[0]) === r.data);
+      if (i < 0) return out({ errore: 'Giorno non trovato: ricarica la pagina' });
+      Object.keys(COL_GIORNO).filter(k => k in d).forEach(k => s.getRange(i + 2, COL_GIORNO[k]).setValue(k === 'prezzo' && d[k] !== '' ? Number(d[k]) : d[k]));
       return out({ ok: true });
     }
     if (r.azione === 'auto') { // vecchio: nome + modello com'erano (null se nuovo); nuovo: i campi, null per eliminare
