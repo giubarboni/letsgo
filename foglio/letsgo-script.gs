@@ -46,8 +46,7 @@ function doGet() {
   return ContentService.createTextOutput(JSON.stringify(uscita)).setMimeType(ContentService.MimeType.JSON);
 }
 
-// Scrittura dal sito. Una volta sola: Impostazioni progetto (ingranaggio) > Proprietà script > Aggiungi: nome CODICE, valore a scelta.
-// Il sito chiede quel codice la prima volta che si modifica qualcosa. Senza codice giusto non si scrive nulla.
+// Scrittura dal sito. Nessun codice: chi conosce l'indirizzo dello script può scrivere (l'indirizzo sta nel repository).
 // Per ora solo la scheda Alloggi: azione "alloggio" con vecchio (riga com'era, null se nuova) e nuovo (riga come deve diventare, null per eliminare).
 const COL_ALLOGGI = ['tappa', 'struttura', 'link', 'arrivo', 'partenza', null, 'stato', 'prezzo', 'pagato', null, 'chi', 'scadenza']; // null = formule del foglio, non si toccano
 
@@ -57,7 +56,6 @@ function doPost(e) {
   try {
     lock.waitLock(20000);
     const r = JSON.parse(e.postData.contents);
-    if (!r.codice || r.codice !== PropertiesService.getScriptProperties().getProperty('CODICE')) return out({ errore: 'Codice errato' });
     if (r.azione !== 'alloggio') return out({ errore: 'Azione sconosciuta' });
     const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone(), s = ss.getSheetByName('Alloggi'), ultima = s.getLastRow();
     const giorno = v => v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v);

@@ -17,14 +17,11 @@ const viaggio = () => viaggio.p ||= (() => {
   return Promise.resolve(copia);
 })();
 
-// Scrittura: tutto passa dallo script del foglio, che controlla il codice condiviso (salvato sul telefono dopo la prima volta).
+// Scrittura: tutto passa dallo script del foglio.
 // Poi si rilegge il foglio e le pagine si ridisegnano. Serve la rete.
-async function scrivi(azione, dati, codice) {
-  const c = codice || localStorage.getItem('codice');
-  if (!c) throw new Error('Serve il codice');
-  const r = await fetch(FOGLIO, { method: 'POST', body: JSON.stringify({ codice: c, azione, ...dati }) }).then(x => x.json()); // testo semplice: niente richiesta preliminare
-  if (r.errore) { if (r.errore === 'Codice errato') localStorage.removeItem('codice'); throw new Error(r.errore); }
-  localStorage.setItem('codice', c);
+async function scrivi(azione, dati) {
+  const r = await fetch(FOGLIO, { method: 'POST', body: JSON.stringify({ azione, ...dati }) }).then(x => x.json()); // testo semplice: niente richiesta preliminare
+  if (r.errore) throw new Error(r.errore);
   const d = await fetch(FOGLIO).then(x => x.json());
   localStorage.setItem('viaggio', JSON.stringify(d));
   dispatchEvent(new CustomEvent('viaggio', { detail: d }));

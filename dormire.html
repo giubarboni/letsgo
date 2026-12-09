@@ -73,17 +73,17 @@ function modulo(d, v) {
     i.value = dato[k]; i.required = ['tappa', 'arrivo', 'partenza'].includes(k); c[k] = i; l.append(i); return l;
   };
   for (const r of CAMPI) { if (Array.isArray(r[0])) { const g = el('div', 'coppia'); r.forEach(x => g.append(campo(x))); f.append(g); } else f.append(campo(r)); }
-  const codice = el('input'), lc = el('label', '', 'Codice per modificare'), err = el('p', 'err'), salva = el('button', 'btn', 'Salva'), az = el('div', 'azioni');
-  codice.type = 'password'; codice.autocomplete = 'off'; lc.append(codice); lc.hidden = !!localStorage.getItem('codice'); codice.required = !lc.hidden; salva.type = 'submit';
+  const err = el('p', 'err'), salva = el('button', 'btn', 'Salva'), az = el('div', 'azioni');
+  salva.type = 'submit';
   az.append(salva);
   const invia = async nuovo => {
     err.textContent = ''; const b = [...az.children]; b.forEach(x => x.disabled = true); salva.textContent = 'Salvo…';
-    try { await scrivi('alloggio', { vecchio: v ? { tappa: v.tappa, struttura: v.struttura, arrivo: v.da, partenza: v.a } : null, nuovo }, codice.value || undefined); document.querySelector('.dlg-ov')?.remove(); }
-    catch (x) { err.textContent = x.message === 'Failed to fetch' ? 'Serve la rete per salvare' : x.message; if (x.message === 'Codice errato') { lc.hidden = false; codice.required = true; } b.forEach(y => y.disabled = false); salva.textContent = 'Salva'; }
+    try { await scrivi('alloggio', { vecchio: v ? { tappa: v.tappa, struttura: v.struttura, arrivo: v.da, partenza: v.a } : null, nuovo });  document.querySelector('.dlg-ov')?.remove(); }
+    catch (x) { err.textContent = x.message === 'Failed to fetch' ? 'Serve la rete per salvare' : x.message; b.forEach(y => y.disabled = false); salva.textContent = 'Salva'; }
   };
   f.onsubmit = e => { e.preventDefault(); if (c.partenza.value <= c.arrivo.value) { err.textContent = 'La partenza deve essere dopo l’arrivo'; return; } invia(Object.fromEntries(Object.entries(c).map(([k, i]) => [k, i.value.trim()]))); };
   if (v) { const del = el('button', 'btn', 'Elimina'); del.type = 'button'; del.onclick = () => confirm('Eliminare questo alloggio dal foglio? Se l’hai solo cancellato, usa lo stato Cancellato.') && invia(null); az.append(del); }
-  f.append(lc, err, az);
+  f.append(err, az);
   modale(v ? 'Modifica alloggio' : 'Aggiungi alloggio', f);
 }
 // Righe in più della scheda Alloggi: pagamenti, chi ha prenotato, scadenza, alternativa, notti fuori tappa.
