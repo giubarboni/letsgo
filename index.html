@@ -187,7 +187,7 @@ const refCities = [
   { name: 'Agadir',     ll: [30.43, -9.60], dx: -9, anchor: 'end' }
 ];
 out += `<g fill="var(--muted)" opacity=".7" font-size="12">${refCities.map(c =>
-  `<circle cx="${X(c.ll[1])}" cy="${Y(c.ll[0])}" r="3.5"/><text x="${X(c.ll[1]) + c.dx}" y="${Y(c.ll[0]) + 4}" text-anchor="${c.anchor}">${c.name}</text>`).join('')}</g>`;
+  `<g class="rif" data-s="${slug(c.name)}"><circle cx="${X(c.ll[1])}" cy="${Y(c.ll[0])}" r="3.5"/><text x="${X(c.ll[1]) + c.dx}" y="${Y(c.ll[0]) + 4}" text-anchor="${c.anchor}">${c.name}</text></g>`).join('')}</g>`;
 
 svg.innerHTML = out + '<g id="rotte"></g><g id="pin"></g>';
 
@@ -431,6 +431,7 @@ const estensione = n => { const c = grappolo(n); return [Math.max(...c.map(q => 
 
 // Tratte, segnaposto ed etichette dalle tappe del foglio (coordinate già calcolate dallo script).
 function disegna() {
+  svg.querySelectorAll('.rif').forEach(g => g.style.display = T.some(t => slug(t.nome) === g.dataset.s) ? 'none' : ''); // una città di riferimento che è una tappa non si ripete in grigio
   const pt = t => [X(t.ll[1]), Y(t.ll[0])], uguali = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 6;
   const punti = []; // tappe nello stesso posto (Marrakech all'arrivo, alla visita e al rientro) condividono un segnaposto
   for (const t of T) { const q = pt(t); let p = punti.find(r => uguali(r.q, q)); if (!p) punti.push(p = { q, tappe: [] }); p.tappe.push(t); }
