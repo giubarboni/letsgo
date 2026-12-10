@@ -72,7 +72,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Gen
 .dlg .azioni { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
 .dlg .azioni .primario { margin: 0 0 0 auto; }
 .dlg .azioni .btn-testo { color: var(--ink); font-size: 15px; } /* Annulla ed Elimina: testo marrone */
-.btn.primario { background: var(--tappa); color: var(--ink); }
+.btn.primario { background: var(--tappa); color: #fff; }
 
 /* Come app sulla Home (iPhone): la pagina va sotto la barra di stato, che ha testo bianco; una leggera sfumatura scura lo tiene leggibile */
 @media (display-mode: standalone) {
