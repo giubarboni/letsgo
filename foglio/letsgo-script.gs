@@ -118,6 +118,17 @@ function doPost(e) {
     }
     if (r.azione === 'giorno') { // data (aaaa-mm-gg) + dati: si cambiano solo i campi presenti
       const s = ss.getSheetByName('Programma'), ultima = s.getLastRow(), d = r.dati || {};
+      if (r.nuovo) { // giorno nuovo: r.dopo = data del giorno dopo cui inserirlo; nuovo = tappa, cosa, dormiamo, stato, link, prezzo
+        const n = r.nuovo, k = s.getRange(2, 1, Math.max(ultima - 1, 1), 1).getValues().findIndex(x => giorno(x[0]) === r.dopo);
+        if (k < 0) return out({ errore: 'Giorno non trovato: ricarica la pagina' });
+        if (!String(n.tappa || '').trim()) return out({ errore: 'La tappa non può essere vuota' });
+        s.insertRowAfter(k + 2);
+        s.getRange(k + 2, 1, 1, 9).copyTo(s.getRange(k + 3, 1, 1, 9)); // formule di Data e Guida, formati e menu
+        Object.keys(COL_GIORNO).forEach(c => { if (c !== 'tipo') s.getRange(k + 3, COL_GIORNO[c]).setValue(c === 'prezzo' && n[c] ? Number(n[c]) : (n[c] || '')); });
+        const rit = ss.getSheetByName('Viaggio').getRange('B3'); // le date seguenti scalano di un giorno: il ritorno con loro, o l'ultimo giorno sparirebbe
+        rit.setValue(new Date(rit.getValue().getTime() + 864e5));
+        return out({ ok: true });
+      }
       if (r.svuota) Object.keys(COL_GIORNO).forEach(k => d[k] = ''); // "elimina" un giorno: la data resta (è una formula), il resto si svuota
       else if ('tappa' in d && !String(d.tappa).trim()) return out({ errore: 'La tappa non può essere vuota' });
       const i = s.getRange(2, 1, Math.max(ultima - 1, 1), 1).getValues().findIndex(x => giorno(x[0]) === r.data);

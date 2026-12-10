@@ -325,6 +325,16 @@ function corpoTappa(t, box) {
     if (g.cosa) { const ul = el('ul', 'mtodo'); g.cosa.split('\n').forEach(r => ul.append(el('li', '', r))); b.append(ul); }
     box.append(b);
   }
+  const a = aggiungi('Aggiungi giorno', () => aggiungiGiorno(t)); a.style.marginTop = '12px'; box.append(a);
+}
+// Giorno nuovo in fondo alla tappa. Una notte c'è sempre, ma si può passare altrove ("Dormiamo a" = un'altra tappa: il giorno resta senza notte nella tappa).
+// Le date seguenti scalano di un giorno e il ritorno si sposta con loro (lo fa lo script).
+function aggiungiGiorno(t) {
+  const nomi = [...new Set(T.map(u => u.nome))], ultimo = t.giorni.at(-1).data;
+  formModale('Aggiungi giorno a ' + t.nome, [['cosa', 'Cosa facciamo', 'textarea'], ['dormiamo', 'Dormiamo a (vuoto = ' + t.nome + ')', ['', ...nomi]], ['stato', 'Stato notte', ['Da prenotare', 'Prenotato']], ['link', 'Link alloggio', 'url']], { stato: 'Da prenotare' }, async v => {
+    try { sessionStorage.setItem('riapri', ultimo); } catch {}
+    await scrivi('giorno', { dopo: ultimo, nuovo: { ...v, tappa: t.nome } });
+  });
 }
 function openTappa(n) {
   const t = T[n - 1];
@@ -358,7 +368,7 @@ function pallini(giorni, x, y, numeri = true) {
       (numeri ? `<text x="${x + dx}" y="${y + dy + 4.5}" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--tappa-num)">${giorni[i].g}</text>` : '')).join('');
 }
 // un elemento per notte, in ordine di data; tappa di passaggio = un elemento col giorno di arrivo
-const GIORNI_TAPPE = ts => { const g = ts.flatMap(t => (t.date.length ? t.date : [t.da]).map(d => ({ d, g: +d.slice(8), err: t.errore }))).sort((a, b) => a.d < b.d ? -1 : 1); return g; };
+const GIORNI_TAPPE = ts => { const g = ts.flatMap(t => t.date.map(d => ({ d, g: +d.slice(8), err: t.errore }))).sort((a, b) => a.d < b.d ? -1 : 1); return g.length ? g : [{ d: ts[0].da, g: +ts[0].da.slice(8), err: ts.some(t => t.errore) }]; }; // senza notti (tappa di passaggio) resta un solo pallino
 const estensione = n => { const c = grappolo(n); return [Math.max(...c.map(q => Math.abs(q[0]))) + RAGGIO + 2, Math.max(...c.map(q => Math.abs(q[1]))) + RAGGIO + 2]; };
 
 // Tratte, segnaposto ed etichette dalle tappe del foglio (coordinate già calcolate dallo script).
