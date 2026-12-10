@@ -25,7 +25,6 @@
   .card .btn-testo { margin-top: 4px; }
   .campo { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card, var(--bg)); color: var(--ink); font: inherit; font-size: 16px; }
   .dlg .err { color: var(--ink); font-weight: 600; }
-  .dlg .azioni { display: flex; flex-wrap: wrap; gap: 8px; }
   .ibtn:active { background: color-mix(in srgb, var(--ink) 16%, transparent); }
 </style>
 </head>
@@ -46,16 +45,16 @@ const testo = s => `${s.nome.toUpperCase()}\n${s.voci.map(v => '- ' + v.t).join(
 const sezioni = righe => righe.reduce((out, r, i) => { if (r === '') out.push(null); else if (!out.length || out.at(-1) === null) out.push({ nome: r, riga: i + 1, voci: [] }); else out.at(-1).voci.push({ t: r, riga: i + 1 }); return out; }, []).filter(Boolean);
 // Finestra per aggiungere (voce assente) o cambiare/togliere una voce.
 function voce(s, v) {
-  const f = el('form'), i = el('input', 'campo'), err = el('p', 'err'), az = el('div', 'azioni'), salva = el('button', 'btn', 'Salva');
-  i.value = v?.t ?? ''; i.required = true; i.placeholder = 'Che cosa'; salva.type = 'submit'; az.append(salva);
+  const f = el('form'), i = el('input', 'campo'), err = el('p', 'err'), az = el('div', 'azioni'), salva = el('button', 'btn primario', 'Salva'), ann = el('button', 'btn-testo', 'Annulla'); let chiudi;
+  i.value = v?.t ?? ''; i.required = true; i.placeholder = 'Che cosa'; salva.type = 'submit'; ann.type = 'button'; ann.onclick = () => chiudi(); az.append(ann, salva);
   const invia = async dati => {
     err.textContent = ''; [...az.children].forEach(b => b.disabled = true);
-    try { await scrivi('valigia', dati); document.querySelector('.dlg-ov')?.remove(); }
+    try { await scrivi('valigia', dati); chiudi(); }
     catch (x) { err.textContent = x.message === 'Failed to fetch' ? 'Serve la rete per salvare' : x.message; [...az.children].forEach(b => b.disabled = false); }
   };
   f.onsubmit = e => { e.preventDefault(); const testo = i.value.trim(); if (testo) invia(v ? { op: 'modifica', riga: v.riga, vecchio: v.t, testo } : { op: 'aggiungi', dopo: (s.voci.at(-1) || s).riga, testo }); };
-  if (v) { const del = el('button', 'btn', 'Elimina'); del.type = 'button'; del.onclick = () => invia({ op: 'elimina', riga: v.riga, vecchio: v.t }); az.append(del); }
-  f.append(i, err, az); modale(v ? s.nome : 'Aggiungi a ' + s.nome, f); i.focus();
+  if (v) { const del = el('button', 'btn-testo', 'Elimina'); del.type = 'button'; del.onclick = () => invia({ op: 'elimina', riga: v.riga, vecchio: v.t }); az.prepend(del); }
+  f.append(i, err, az); chiudi = modale(v ? s.nome : 'Aggiungi a ' + s.nome, f); i.focus();
 }
 pagina(d => {
   d.sezioni = sezioni(d.valigia);

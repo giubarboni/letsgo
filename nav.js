@@ -32,7 +32,7 @@ const PERSONE = ['Giulio', 'Elena', 'Giada', 'Lollo'];
 // Modulo in finestra, uguale per tutte le schede. righe: [chiave, nome, tipo] oppure due insieme (stessa riga); tipo = text, url, date, number, time, textarea,
 // 'persone' (caselle, valore = lista) o una lista di scelte (menu). salva(valori) ed elimina() tornano una promessa: se falliscono, l'errore si legge nel modulo.
 function formModale(titolo, righe, dato, salva, elimina, obbligatori = []) {
-  const f = el('form', 'modulo'), leggi = {}, err = el('p', 'err'), az = el('div', 'azioni'), ok = el('button', 'btn', 'Salva');
+  const f = el('form', 'modulo'), leggi = {}, err = el('p', 'err'), az = el('div', 'azioni'), ok = el('button', 'btn primario', 'Salva'), ann = el('button', 'btn-testo', 'Annulla'); let chiudi;
   const campo = ([k, nome, tipo]) => {
     if (tipo === 'persone') {
       const w = el('div', 'persone'), cb = PERSONE.map(p => { const l = el('label', 'casella'), c = el('input'); c.type = 'checkbox'; c.checked = true; c.value = p; l.append(c, p); w.append(l); return c; });
@@ -45,15 +45,16 @@ function formModale(titolo, righe, dato, salva, elimina, obbligatori = []) {
     i.value = v; i.required = obbligatori.includes(k); leggi[k] = () => i.value.trim(); l.append(i); return l;
   };
   for (const r of righe) { if (Array.isArray(r[0])) { const g = el('div', 'coppia'); r.forEach(x => g.append(campo(x))); f.append(g); } else f.append(campo(r)); }
-  ok.type = 'submit'; az.append(ok);
+  ok.type = 'submit'; ann.type = 'button'; ann.onclick = () => chiudi(); // Annulla a sinistra, Salva (primario) a destra
+  az.append(ann, ok);
   const vai = async fn => {
     err.textContent = ''; const b = [...az.children]; b.forEach(x => x.disabled = true); ok.textContent = 'Salvo…';
-    try { await fn(); document.querySelector('.dlg-ov')?.remove(); }
+    try { await fn(); chiudi(); }
     catch (x) { err.textContent = x.message === 'Failed to fetch' ? 'Serve la rete per salvare' : x.message; b.forEach(y => y.disabled = false); ok.textContent = 'Salva'; }
   };
   f.onsubmit = e => { e.preventDefault(); vai(() => salva(Object.fromEntries(Object.entries(leggi).map(([k, g]) => [k, g()])))); };
-  if (elimina) { const del = el('button', 'btn', 'Elimina'); del.type = 'button'; del.onclick = () => confirm('Eliminare dal foglio? Se vuoi solo tenerne traccia, usa lo stato Cancellato.') && vai(elimina); az.append(del); }
-  f.append(err, az); modale(titolo, f);
+  if (elimina) { const del = el('button', 'btn-testo', 'Elimina'); del.type = 'button'; del.onclick = () => confirm('Eliminare dal foglio? Se vuoi solo tenerne traccia, usa lo stato Cancellato.') && vai(elimina); az.prepend(del); }
+  f.append(err, az); chiudi = modale(titolo, f);
 }
 
 // Formati: "28 dic", "28–29 dic", "430,51 €", "6,5 h"
@@ -181,11 +182,14 @@ const iconaSvg = (d, size = 24) => `<svg viewBox="0 -960 960 960" width="${size}
 
 // Finestra con titolo e contenuto (si chiude con ×, tocco fuori o Esc).
 function modale(titolo, ...nodi) {
-  const ov = el('div', 'dlg-ov'), box = el('div', 'dlg'), x = el('button', 'btn', 'Chiudi');
-  box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); x.type = 'button';
+  // Titolo e × restano fermi in alto; il contenuto scorre sotto e svanisce in un gradiente (stile.css)
+  const ov = el('div', 'dlg-ov'), box = el('div', 'dlg'), head = el('div', 'dlg-head'), corpo = el('div', 'dlg-corpo'), x = el('button', 'dlg-x');
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); x.type = 'button'; x.setAttribute('aria-label', 'Chiudi');
+  x.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const chiudi = () => { ov.remove(); removeEventListener('keydown', esc); }, esc = e => { if (e.key === 'Escape') chiudi(); };
   x.onclick = chiudi; ov.onclick = e => { if (e.target === ov) chiudi(); }; addEventListener('keydown', esc);
-  box.append(el('h2', '', titolo), ...nodi, x); ov.append(box); document.body.append(ov);
+  head.append(el('h2', '', titolo), x); corpo.append(...nodi); box.append(head, corpo); ov.append(box); document.body.append(ov);
+  return chiudi;
 }
 
 // Barra in alto con una icona per sezione, uguale su tutte le pagine.
