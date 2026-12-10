@@ -47,6 +47,12 @@
   .blocco { margin: 12px 0 0; padding: 12px 12px 14px 16px; border-radius: 14px; background: var(--card); }
   .bhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .bdata { font-size: 15px; font-weight: 600; }
+  .blocco.giorno { display: grid; grid-template-columns: 56px 1fr auto; gap: 0 8px; align-items: start; }
+  .bnum { display: flex; flex-direction: column; line-height: 1.1; color: var(--sabbia-scuro); }
+  .bnum b { font-size: 32px; font-weight: 700; }
+  .bnum span { font-size: 13px; font-weight: 600; }
+  .bcosa { min-width: 0; padding-top: 4px; }
+  .bcosa .mtodo { margin: 0; }
   .bacts { display: flex; align-items: center; gap: 8px; margin: -4px -4px 0 0; }
   .ib { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); cursor: pointer; }
   .ib:hover { background: color-mix(in srgb, var(--ink) 18%, transparent); }
@@ -359,10 +365,12 @@ function corpoTappa(t, box) {
   const voci = [...t.giorni.map(g => ({ d: g.data, k: 0, g })), ...t.date.map(d => ({ d, k: 1 }))].sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : x.k - y.k);
   for (const x of voci) {
     if (x.k) { const vs = al.filter(v => v.date.includes(x.d)); vs.forEach(v => { visti.add(v); box.append(bloccoNotte(t, x.d, v, riapri)); }); if (!vs.length) box.append(bloccoNotte(t, x.d, null, riapri)); continue; }
-    const g = x.g, b = el('div', 'blocco'), h = el('div', 'bhead'), az = el('div', 'bacts');
+    const g = x.g, b = el('div', 'blocco giorno'), n = el('div', 'bnum'), c = el('div', 'bcosa'), az = el('div', 'bacts');
     az.append(ibtn(MATITA, 'Modifica ' + GIORNO(g.data), () => modificaGiorno(g)), ibtn(CESTINO, 'Elimina ' + GIORNO(g.data), () => eliminaGiorno(g), 'elimina'));
-    h.append(el('span', 'bdata', GIORNO(g.data) + (g.notte ? '' : ' · ultimo giorno')), az); b.append(h);
-    if (g.cosa) { const ul = el('ul', 'mtodo'); g.cosa.split('\n').forEach(r => ul.append(el('li', '', r))); b.append(ul); }
+    n.append(el('b', '', String(+g.data.slice(8))), el('span', '', GIORNO(g.data).replace(/^\d+\s*/, '')));
+    if (g.cosa) { const ul = el('ul', 'mtodo'); g.cosa.split('\n').forEach(r => ul.append(el('li', '', r))); c.append(ul); }
+    if (!g.notte) c.append(el('div', 'bmeta', 'Ultimo giorno'));
+    b.append(n, c, az);
     box.append(b);
   }
   al.filter(v => !visti.has(v)).forEach(v => box.append(bloccoNotte(t, v.da, v, riapri))); // alloggi con notti fuori dalla tappa
