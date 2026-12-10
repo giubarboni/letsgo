@@ -69,8 +69,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Gen
 .dlg ul { margin: 0 0 8px; padding-left: 18px; font-size: 14px; }
 .dlg li { padding: 3px 0; }
 .dlg p { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
-.dlg .azioni { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
-.dlg .azioni .primario { margin: 0 0 0 auto; }
+.dlg .azioni { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin-top: 8px; }
 .dlg .azioni .btn-testo { color: var(--ink); font-size: 15px; } /* Annulla ed Elimina: testo marrone */
 .btn.primario { background: var(--tappa); color: #fff; }
 

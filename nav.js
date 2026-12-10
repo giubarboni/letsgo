@@ -53,7 +53,7 @@ function formModale(titolo, righe, dato, salva, elimina, obbligatori = []) {
     catch (x) { err.textContent = x.message === 'Failed to fetch' ? 'Serve la rete per salvare' : x.message; b.forEach(y => y.disabled = false); ok.textContent = 'Salva'; }
   };
   f.onsubmit = e => { e.preventDefault(); vai(() => salva(Object.fromEntries(Object.entries(leggi).map(([k, g]) => [k, g()])))); };
-  if (elimina) { const del = el('button', 'btn-testo', 'Elimina'); del.type = 'button'; del.onclick = () => confirm('Eliminare dal foglio? Se vuoi solo tenerne traccia, usa lo stato Cancellato.') && vai(elimina); az.prepend(del); }
+  if (elimina) { const del = el('button', 'btn-testo', 'Elimina'); del.type = 'button'; del.onclick = () => confirm('Eliminare dal foglio? Se vuoi solo tenerne traccia, usa lo stato Cancellato.') && vai(elimina); del.style.marginRight = 'auto'; az.prepend(del); }
   f.append(err, az); chiudi = modale(titolo, f);
 }
 
