@@ -75,15 +75,29 @@ function modulo(d, riga) {
   const vecchio = riga ? { volo: riga[0], data: riga[1], numero: riga[4], passeggero: riga[13] } : null;
   formModale(riga ? 'Modifica volo' : 'Aggiungi volo', righe, dato, nuovo => scrivi('volo', { vecchio, nuovo }), riga && (() => scrivi('volo', { vecchio, nuovo: null })), ['data', 'da', 'a']);
 }
+let scelta = 'Tutti'; // tab scelta: resta quando la pagina si ridisegna
 pagina(d => {
   const t = document.querySelector('.ptitle'), vecchio = t.querySelector('button'); // il bottone sta nel titolo, che resta quando la pagina si ridisegna
   if (vecchio) vecchio.remove();
   const nuovo = el('button', 'btn-testo', 'Aggiungi volo'); nuovo.type = 'button'; nuovo.onclick = () => modulo(d); t.classList.add('con-azione'); t.append(nuovo);
-  // Un biglietto per persona: si raggruppa per passeggero (le righe senza nome vanno sotto "Tutti")
+  // Un biglietto per persona: tab di chip ("Tutti" + una per passeggero); le righe senza nome vanno sotto "Tutti"
   const per = {};
   for (const v of d.voli) (per[v[13] || 'Tutti'] ||= []).push(v);
-  for (const [chi, voli] of Object.entries(per)) { if (Object.keys(per).length > 1) root.append(el('h2', 'chi', chi)); voli.forEach(v => root.append(biglietto(v, d))); }
-  tacche(); addEventListener('resize', tacche);
+  const nomi = ['Tutti', ...Object.keys(per).filter(n => n !== 'Tutti')];
+  if (!nomi.includes(scelta)) scelta = 'Tutti';
+  const barra = el('div', 'chips'), lista = el('div'); barra.setAttribute('role', 'tablist');
+  const mostra = () => {
+    barra.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-selected', c.textContent === scelta));
+    lista.replaceChildren();
+    for (const [chi, voli] of Object.entries(per)) if (scelta === 'Tutti' || scelta === chi) {
+      if (scelta === 'Tutti' && Object.keys(per).length > 1) lista.append(el('h2', 'chi', chi));
+      voli.forEach(v => lista.append(biglietto(v, d)));
+    }
+    tacche();
+  };
+  for (const n of nomi) { const c = el('button', 'chip', n); c.type = 'button'; c.setAttribute('role', 'tab'); c.onclick = () => { scelta = n; mostra(); }; barra.append(c); }
+  root.append(barra, lista); mostra();
+  addEventListener('resize', tacche);
 });
 </script>
 </body>

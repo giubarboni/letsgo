@@ -44,6 +44,9 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Gen
 }
 .ptitle { margin: 0 0 16px; font-size: 32px; }
 .ptitle.con-azione { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.chips { display: flex; gap: 8px; margin: 0 0 16px; overflow-x: auto; scrollbar-width: none; }
+.chip { flex: none; padding: 8px 16px; border: 0; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); cursor: pointer; }
+.chip[aria-selected="true"] { background: var(--ink); color: var(--bg); }
 .btn-testo { padding: 0; border: 0; background: none; font: inherit; font-size: 16px; font-weight: 600; color: var(--azione); cursor: pointer; }
 .intro { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
 .stato { display: inline-block; flex: none; white-space: nowrap; padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); font-size: 12px; font-weight: 600; color: var(--muted); }
