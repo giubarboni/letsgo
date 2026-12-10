@@ -36,7 +36,6 @@
   .t-bag { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 15px; font-weight: 600; }
   .t-bag button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
   .t-stub .btn { padding: 9px 12px; font-size: 13px; }
-  .t-price { font-size: 18px; font-weight: 700; }
   .chi { margin: 24px 0 12px; font-size: 18px; }
 </style>
 </head>
@@ -51,7 +50,7 @@ function biglietto(riga, d) {
   const [, data, da, a, numero, oraP, oraA, stato, prezzo, linkCarta, linkInfo, bagagli, infoBagagli] = riga;
   const t = el('section', 'ticket'), logo = LOGHI[numero.slice(0, 2)] || 'loghi/placeholder.svg', bag = bagagli !== '' || infoBagagli;
   t.innerHTML = `
-    <div class="t-top"><div class="t-air"><img src="${logo}" alt=""><span>${numero || 'Volo'}</span></div><div class="t-date">${GIORNO(data)}<span class="stato ${STATO[stato] || ''}">${stato}</span></div></div>
+    <div class="t-top"><div class="t-air"><img src="${logo}" alt=""><span>${numero || 'Volo'}</span></div><div class="t-date">${GIORNO(data)}</div></div>
     <div class="t-route">
       <div class="t-end"><div class="t-time">${oraP || '--:--'}</div><div class="t-city">${da}</div></div>
       <div class="t-mid"><i></i>${iconaSvg(ICONE.voli[0], 22)}<i></i></div>
@@ -59,7 +58,7 @@ function biglietto(riga, d) {
     </div>
     <div class="t-stub"><div class="t-row">
       <div class="t-bag">${bag ? `${iconaSvg(ICONE.valigia[0])}${bagagli !== '' ? `<span>×${bagagli}</span>` : ''}${infoBagagli ? `<button type="button" aria-label="Bagagli ammessi">${iconaSvg(INFO)}</button>` : ''}` : ''}</div>
-      <div class="t-price">${EURO(prezzo)}</div></div><div class="actions"></div></div>`;
+      <span class="stato ${STATO[stato] || ''}">${stato}</span></div><div class="actions"></div></div>`;
   if (infoBagagli) t.querySelector('.t-bag button').onclick = () => modale('Bagagli ammessi', (() => { const ul = el('ul'); infoBagagli.split('\n').forEach(x => ul.append(el('li', '', x))); return ul; })());
   bottoni(t.querySelector('.actions'), [["Carta d'imbarco", linkCarta], ['Maggiori informazioni', linkInfo]]);
   const m = el('button', 'btn', 'Modifica'); m.type = 'button'; m.onclick = () => modulo(d, riga); t.querySelector('.actions').append(m);
