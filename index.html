@@ -47,7 +47,7 @@
   .blocco { margin: 12px 0 0; padding: 18px 16px; border-radius: 14px; background: var(--card); }
   .bhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .bdata { font-size: 15px; font-weight: 600; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .blocco.giorno { display: grid; grid-template-columns: 56px 1fr auto; gap: 0 8px; align-items: start; }
+  .blocco.giorno { display: grid; grid-template-columns: 56px 1fr auto; gap: 0 20px; align-items: start; }
   .bnum { display: flex; flex-direction: column; line-height: 1.1; color: var(--sabbia-scuro); }
   .bnum b { font-size: 32px; font-weight: 700; }
   .bnum span { font-size: 13px; font-weight: 600; }
@@ -68,7 +68,7 @@
   .blocco.alloggio .ib.elimina:hover { background: color-mix(in srgb, var(--errore) 45%, transparent); }
   .bnotte { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
   .blocco.alloggio .bacts { flex: none; }
-  .blocco.alloggio .bhead { flex-wrap: wrap; }
+  .blocco.alloggio .bhead { flex-wrap: wrap; column-gap: 20px; }
   .blocco.alloggio.vuoto { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent); }
   .blocco.alloggio.vuoto .bicon { background: color-mix(in srgb, var(--ink) 8%, transparent); }
   .blocco.alloggio.vuoto .binline { color: var(--muted); }
