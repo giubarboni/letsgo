@@ -225,3 +225,14 @@ const pagina = disegna => {
 
 // Offline: dopo la prima apertura con rete il sito resta sul telefono (sw.js).
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage('foto')).catch(() => {});
+
+// Aggiungere (v assente) o modificare un alloggio: scrive nel foglio tramite scrivi() (nav.js).
+function moduloAlloggio(d, v, base = {}) {
+  const nomi = [...new Set(tappe(d).map(t => t.nome))], dato = { tappa: v?.tappa ?? base.tappa, struttura: v?.struttura, link: v?.link, arrivo: v?.da ?? base.arrivo, partenza: v?.a ?? base.partenza, stato: v?.stato ?? 'Da prenotare', prezzo: v?.prezzo, pagato: v?.pagato || '', chi: v?.chi, scadenza: v?.scadenza };
+  const righe = [['tappa', 'Tappa', nomi], ['struttura', 'Alloggio', 'text'], ['link', 'Link (Airbnb, Booking…)', 'url'], [['arrivo', 'Arrivo', 'date'], ['partenza', 'Partenza', 'date']], ['stato', 'Stato', ['Da prenotare', 'Prenotato', 'Cancellato']], [['prezzo', 'Prezzo totale (€)', 'number'], ['pagato', 'Pagato (€)', 'number']], ['chi', 'Chi ha prenotato', ['', ...PERSONE]], ['scadenza', 'Cancellazione gratuita fino al', 'date']];
+  const vecchio = v ? { tappa: v.tappa, struttura: v.struttura, arrivo: v.da, partenza: v.a } : null;
+  formModale(v ? 'Modifica alloggio' : 'Aggiungi alloggio', righe, dato, nuovo => {
+    if (nuovo.partenza <= nuovo.arrivo) throw new Error('La partenza deve essere dopo l’arrivo');
+    return scrivi('alloggio', { vecchio, nuovo });
+  }, v && (() => scrivi('alloggio', { vecchio, nuovo: null })), ['tappa', 'arrivo', 'partenza']);
+}
