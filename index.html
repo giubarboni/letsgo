@@ -74,17 +74,18 @@
   /* Elenco: una riga espandibile per tappa e, sotto, una per ogni alloggio */
   .riga { border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent); font-size: 14px; line-height: 1.4; }
   .riga:last-child { border-bottom: 0; }
-  .riga summary { display: grid; grid-template-columns: 26px 1fr 10px; gap: 10px; align-items: start; padding: 22px 12px 22px 0; list-style: none; cursor: pointer; }
+  .riga summary { display: grid; grid-template-columns: 34px 1fr 10px; gap: 10px; align-items: start; padding: 22px 12px 22px 0; list-style: none; cursor: pointer; }
   .riga summary::-webkit-details-marker { display: none; }
   .riga summary::after { content: ''; width: 6px; height: 6px; margin-top: 6px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s; }
   .riga[open] summary::after { transform: rotate(-135deg); margin-top: 9px; }
   .riga summary:hover .t { text-decoration: underline; }
-  .riga .n { width: 26px; height: 26px; }
+  .riga .n { display: grid; place-items: center; width: 34px; height: 30px; }
+  .riga .n svg { max-width: 100%; max-height: 100%; }
   .riga summary > div { min-width: 0; }
   .riga .t { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; line-height: 1.25; } /* titolo su una riga */
   .riga .head { display: block; }
   .riga .meta { display: block; font-size: 13px; }
-  .riga .corpo { padding: 0 0 14px 36px; }
+  .riga .corpo { padding: 0 0 14px 44px; }
   .letto { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
   .dato { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 14px; }
   .dato span:first-child { color: var(--muted); }
@@ -334,14 +335,39 @@ function openTappa(n) {
   corpoTappa(t, sheet);
 }
 
+// Segnaposto a grappolo: un pallino per notte (una tappa di passaggio ne ha uno), uniti come in un "merge shapes".
+// 1 pallino; 2 affiancati; 3 a triangolo; 4 a quadrato; oltre, a righe di 3. Dentro ogni pallino il giorno del mese.
+const RAGGIO = 15, PASSO = 24;
+function grappolo(n) {
+  const h = PASSO / 2, k = PASSO * Math.sqrt(3) / 2 / 2;
+  if (n === 1) return [[0, 0]];
+  if (n === 2) return [[-h, 0], [h, 0]];
+  if (n === 3) return [[-h, k], [h, k], [0, -k]];
+  if (n === 4) return [[-h, -h], [h, -h], [-h, h], [h, h]];
+  const col = 3, righe = Math.ceil(n / col), out = [];
+  for (let i = 0; i < n; i++) { const r = Math.floor(i / col), nr = Math.min(col, n - r * col); out.push([(i % col - (nr - 1) / 2) * PASSO, (r - (righe - 1) / 2) * PASSO]); }
+  return out;
+}
+// SVG dei pallini attorno a (x, y): sotto un contorno color terra (uguale per tutti: l'unione ha un solo bordo), sopra il riempimento
+function pallini(giorni, x, y, numeri = true) {
+  const c = grappolo(giorni.length);
+  return c.map(([dx, dy]) => `<circle cx="${x + dx}" cy="${y + dy}" r="${RAGGIO + 2}" fill="var(--land)"/>`).join('') +
+    c.map(([dx, dy], i) => `<circle cx="${x + dx}" cy="${y + dy}" r="${RAGGIO}" fill="${giorni[i].err ? 'var(--errore)' : 'var(--tappa)'}"/>` +
+      (numeri ? `<text x="${x + dx}" y="${y + dy + 4.5}" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--tappa-num)">${giorni[i].g}</text>` : '')).join('');
+}
+// un elemento per notte, in ordine di data; tappa di passaggio = un elemento col giorno di arrivo
+const GIORNI_TAPPE = ts => { const g = ts.flatMap(t => (t.date.length ? t.date : [t.da]).map(d => ({ d, g: +d.slice(8), err: t.errore }))).sort((a, b) => a.d < b.d ? -1 : 1); return g; };
+const estensione = n => { const c = grappolo(n); return [Math.max(...c.map(q => Math.abs(q[0]))) + RAGGIO + 2, Math.max(...c.map(q => Math.abs(q[1]))) + RAGGIO + 2]; };
+
 // Tratte, segnaposto ed etichette dalle tappe del foglio (coordinate già calcolate dallo script).
 function disegna() {
   const pt = t => [X(t.ll[1]), Y(t.ll[0])], uguali = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 6;
   const punti = []; // tappe nello stesso posto (Marrakech all'arrivo, alla visita e al rientro) condividono un segnaposto
   for (const t of T) { const q = pt(t); let p = punti.find(r => uguali(r.q, q)); if (!p) punti.push(p = { q, tappe: [] }); p.tappe.push(t); }
+  for (const p of punti) { p.giorni = GIORNI_TAPPE(p.tappe); p.ext = estensione(p.giorni.length); }
   const occupati = []; // rettangoli già usati da segnaposto, ore e nomi: [x0, y0, x1, y1]
   const urta = r => occupati.some(o => r[0] < o[2] && r[2] > o[0] && r[1] < o[3] && r[3] > o[1]);
-  for (const p of punti) occupati.push([p.q[0] - 17, p.q[1] - 17, p.q[0] + 17, p.q[1] + 17]);
+  for (const p of punti) occupati.push([p.q[0] - p.ext[0], p.q[1] - p.ext[1], p.q[0] + p.ext[0], p.q[1] + p.ext[1]]);
   let rotte = '', ore = '', fatte = new Set();
   T.slice(1).forEach((b, i) => {
     const [x1, y1] = pt(T[i]), [x2, y2] = pt(b);
@@ -363,13 +389,12 @@ function disegna() {
     const [x, y] = p.q, prima = p.tappe.reduce((m, t) => t.notti > m.notti ? t : m), nome = prima.nome.replace(/\s*\(.*\)/, ''), nts = NOTTI(p.tappe.reduce((n, t) => n + t.notti, 0));
     const larg = Math.max(nome.length * 7.4, nts.length * 5.4);
     // posizione del nome: a destra, a sinistra, sotto, sopra: la prima che non copre altro
-    const prove = [['start', 18, -2, [x + 18, y - 14, x + 18 + larg, y + 14]], ['end', -18, -2, [x - 18 - larg, y - 14, x - 18, y + 14]],
-      ['middle', 0, 32, [x - larg / 2, y + 19, x + larg / 2, y + 46]], ['middle', 0, -32, [x - larg / 2, y - 44, x + larg / 2, y - 14]]];
+    const [ex, ey] = p.ext, sopra = ey + 15, sotto = ey + 14;
+    const prove = [['start', ex + 1, -2, [x + ex + 1, y - 14, x + ex + 1 + larg, y + 14]], ['end', -ex - 1, -2, [x - ex - 1 - larg, y - 14, x - ex - 1, y + 14]],
+      ['middle', 0, sotto + 13, [x - larg / 2, y + ey, x + larg / 2, y + ey + 27]], ['middle', 0, -sopra - 3, [x - larg / 2, y - ey - 27, x + larg / 2, y - ey]]];
     const [anc, dx, dy, r] = prove.find(q => !urta(q[3])) || prove[0];
     occupati.push(r);
-    const num = p.tappe.map(t => t.n).join('·');
-    pin += `<g class="stop" data-n="${prima.n}"><use href="#s-transit" x="${x}" y="${y}" fill="${p.tappe.some(t => t.errore) ? 'var(--errore)' : 'var(--tappa)'}" stroke="var(--land)" stroke-width="2"/>
-      <text x="${x}" y="${y + 4}" text-anchor="middle" font-size="${p.tappe.length === 1 ? 12 : p.tappe.length === 2 ? 8.5 : 7}" font-weight="700" fill="var(--tappa-num)">${num}</text>
+    pin += `<g class="stop" data-n="${prima.n}">${pallini(p.giorni, x, y)}
       <text x="${x + dx}" y="${y + dy}" text-anchor="${anc}" font-size="13" font-weight="600" fill="var(--tappa-nome)" stroke="var(--land)" stroke-width="3" paint-order="stroke">${nome}</text>
       ${nts ? `<text x="${x + dx}" y="${y + dy + 13}" text-anchor="${anc}" font-size="10" fill="var(--muted)" stroke="var(--land)" stroke-width="3" paint-order="stroke">${nts}</text>` : ''}</g>`;
   }
@@ -421,7 +446,7 @@ function elenco() {
     bx.append(a); lista.append(bx);
   }
   for (const t of T) {
-    const icona = `<svg viewBox="-16 -16 32 32"><use href="#s-transit" fill="${t.errore ? 'var(--errore)' : 'var(--tappa)'}"/><text y="5.5" text-anchor="middle" font-size="16" font-weight="700" fill="var(--tappa-num)">${t.n}</text></svg>`;
+    const gi = GIORNI_TAPPE([t]), [ex, ey] = estensione(gi.length), icona = `<svg viewBox="${-ex} ${-ey} ${2 * ex} ${2 * ey}">${pallini(gi, 0, 0, gi.length === 1)}</svg>`;
     const r = riga('tappa', icona, t.nome, [INTERVALLO(t.da, t.a), NOTTI(t.notti), t.guida === '' ? '' : 'guida ' + ORE(t.guida)].filter(Boolean).join(' · '), '', b => corpoTappa(t, b), t.n);
     lista.append(r);
     // gli alloggi di questa tappa: se il nome ricorre più volte (Marrakech) vanno alla tappa che contiene la loro prima notte
