@@ -56,12 +56,6 @@
   .sheet h2 { margin: 0; font-size: 20px; }
   .mmeta { color: var(--muted); font-size: 13px; }
   .mclose { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; font-size: 22px; line-height: 1; cursor: pointer; background: var(--line); color: var(--ink); }
-  .mphotos { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 16px; margin: 0 -16px 14px; padding: 0 16px 12px; scrollbar-width: thin; }
-  .mphotos figure { flex: 0 0 82%; margin: 0; scroll-snap-align: start; }
-  .mphotos img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 10px; background: var(--line); }
-  .mphotos figcaption { margin-top: 4px; font-size: 11px; line-height: 1.35; color: var(--muted); }
-  .mphotos .mcap { color: var(--ink); font-size: 12px; }
-  .mphotos a { color: inherit; }
   .mdesc { margin: 0 0 14px; font-size: 15px; }
   .mlabel { margin-bottom: 6px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
   .mtodo { margin: 0; padding-left: 18px; font-size: 14px; }
@@ -84,7 +78,6 @@
   .dato { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 14px; }
   .dato span:first-child { color: var(--muted); }
   .corpo .foto { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; margin: 0 0 10px; border-radius: 10px; background: var(--line); }
-  .corpo .mphotos { margin: 0 0 12px; padding: 0 0 10px; }
   .corpo .btn { display: inline-block; margin-top: 8px; font-size: 13px; }
   li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 18px 0; font-size: 12px; line-height: 1.35; border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent); }
   li:last-child { border-bottom: 0; }
@@ -288,7 +281,7 @@ const sheet = modal.firstChild;
 const closeTappa = () => { modal.hidden = true; };
 modal.addEventListener('click', e => { if (e.target === modal) closeTappa(); });
 
-let T = [], C = {}, D = null; // D: dati del foglio (servono per modificare una notte)
+let T = [], D = null; // D: dati del foglio (servono per modificare una notte)
 const PIU = d => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + 1); return x.toISOString().slice(0, 10); };
 // Modifica di una notte (una riga di Programma): per spostarla su un'altra tappa si cambia la tappa; un nome nuovo crea una tappa nuova.
 function modificaGiorno(g) {
@@ -298,26 +291,10 @@ function modificaGiorno(g) {
     try { sessionStorage.setItem('riapri', g.data); } catch {}
     await scrivi('giorno', { data: g.data, dati });
   });
-} // tappe dal foglio, contenuti da tappe.md (o, per le tappe nuove, da Wikipedia)
+}
 const NOTTI = n => n ? `${n} ${n === 1 ? 'notte' : 'notti'}` : '';
-// Corpo di una tappa (foto, descrizione, giorno per giorno): lo usano la scheda sulla mappa e le righe dell'elenco
+// Corpo di una tappa (giorno per giorno): lo usano la scheda sulla mappa e le righe dell'elenco
 function corpoTappa(t, box) {
-  const c = C[t.slug], extra = el('div'); box.append(extra);
-  const riempi = c => {
-    if (c?.foto.length) {
-      const strip = el('div', 'mphotos');
-      for (const f of c.foto) {
-        const fig = el('figure'), img = new Image();
-        img.src = f.src; img.alt = f.cap; img.loading = 'lazy';
-        const cap = el('figcaption'); cap.append(el('span', 'mcap', f.cap), document.createElement('br'));
-        if (/^https:/.test(f.url || '')) { const a = el('a', '', f.cred); a.href = f.url; a.target = '_blank'; a.rel = 'noopener'; cap.append(a); }
-        else cap.append(f.cred || '');
-        fig.append(img, cap); strip.append(fig);
-      }
-      extra.append(strip);
-    }
-  };
-  if (c) riempi(c); else automatico(t).then(a => { if (extra.isConnected) riempi(a); });
   box.append(el('div', 'mlabel', t.giorni.length > 1 ? 'Giorno per giorno' : 'Cosa facciamo'));
   for (const g of t.giorni) {
     const h = el('div', 'mday'), b = el('button', 'btn', 'Modifica'); b.type = 'button'; b.onclick = () => modificaGiorno(g);
@@ -431,8 +408,8 @@ addEventListener('viaggio', () => { // il foglio è cambiato: la mappa riparte (
   try { if (Date.now() - sessionStorage.getItem('ricarica') < 60000) return; sessionStorage.setItem('ricarica', Date.now()); } catch { return; }
   location.reload();
 });
-Promise.all([viaggio(), contenuti().catch(() => ({}))]).then(([d, c]) => {
-  D = d; T = tappe(d); C = c;
+viaggio().then(d => {
+  D = d; T = tappe(d);
   elenco();
   disegna();
   // Cambiando pagina e tornando, mappa e bottom sheet restano come li hai lasciati (finché l'app/il browser è aperto).
