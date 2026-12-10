@@ -26,8 +26,6 @@
   .zstage svg { display: block; max-width: none; }
   /* Desktop: colonna a sinistra con elenco tappe e, sotto, la legenda (la navbar sta a destra). */
   .side { position: fixed; z-index: 5; top: 50%; left: 16px; transform: translateY(-50%); width: 360px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; gap: 8px; }
-  .legend { flex: none; display: flex; flex-wrap: nowrap; justify-content: center; gap: 14px; padding: 6px 14px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 5%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--ink); font-size: 13px; white-space: nowrap; pointer-events: none; }
-  .legend svg { width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }
   .panel { min-height: 0; display: flex; flex-direction: column; border-radius: 16px; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 8px 32px rgba(60, 45, 20, .18); }
   .phead { flex: none; padding: 16px 16px 4px; }
   .grab { display: none; width: 36px; height: 4px; margin: 0 auto 12px; border-radius: 2px; background: var(--muted); opacity: .5; }
@@ -42,8 +40,7 @@
     .mtitle { display: block; }
     .grab { display: block; margin: 0 auto; }
     .plist { padding-bottom: calc(var(--nav) + 8px); } /* il pannello arriva fino al bordo: la navbar in basso ne copre l'ultima parte */
-    .legend { position: fixed; z-index: 1; left: 50%; bottom: calc(var(--peek, 62px) + 10px); transform: translateX(-50%); gap: 10px; padding: 5px 8px; font-size: 11px; }
-  }
+    }
   .locate { position: fixed; z-index: 6; top: 16px; right: 16px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--ink); box-shadow: 0 4px 16px rgba(60, 45, 20, .18); cursor: pointer; }
   .locate[hidden] { display: none; }
   @media (max-width: 700px) { .locate { top: calc(env(safe-area-inset-top) + 12px); right: 12px; } }
@@ -107,12 +104,6 @@
   <div class="phead"><div class="grab"></div><h1>Tappe</h1></div>
   <div id="list" class="plist"></div>
 </aside>
-<div class="legend">
-  <span><svg viewBox="-15 -15 30 30"><use href="#s-nat" fill="var(--tappa)"/></svg>Natura</span>
-  <span><svg viewBox="-15 -15 30 30"><use href="#s-city" fill="var(--tappa)"/></svg>Città / cultura</span>
-  <span><svg viewBox="-15 -15 30 30"><use href="#s-coast" fill="var(--tappa)"/></svg>Costa</span>
-  <span><svg viewBox="-15 -15 30 30"><use href="#s-transit" fill="var(--tappa)"/></svg>Transito</span>
-</div>
 </div>
 
 <script src="nav.js"></script>
@@ -150,10 +141,7 @@ const svg = document.getElementById('map');
 // Forme delle tappe (centrate, 30 × 30): natura = fiore a 9 petali, città = quadrato, transito = cerchio, costa = goccia.
 let out = `<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
   <path d="M0,1 L9,5 L0,9 z" fill="var(--route-line)"/></marker>
-  <path id="s-nat" d="M4.51 -12.39A5.2 5.2 0 0 0 -4.51 -12.39A5.2 5.2 0 0 0 -11.42 -6.59A5.2 5.2 0 0 0 -12.98 2.29A5.2 5.2 0 0 0 -8.47 10.10A5.2 5.2 0 0 0 0 13.18A5.2 5.2 0 0 0 8.47 10.10A5.2 5.2 0 0 0 12.98 2.29A5.2 5.2 0 0 0 11.42 -6.59A5.2 5.2 0 0 0 4.51 -12.39Z"/>
-  <rect id="s-city" x="-13" y="-13" width="26" height="26"/>
   <circle id="s-transit" r="15"/>
-  <path id="s-coast" transform="translate(-15 -15) scale(.01863)" d="M805 0C400 150 40 300 0 800C-10 1290 330 1608 805 1608C1280 1608 1620 1290 1609 800C1570 300 1210 150 805 0Z"/></defs>
   <rect x="-3000" y="-3000" width="7000" height="7000" fill="var(--sea)"/>
   <g fill="var(--land-africa)">${[africa, madagascar].map(a => `<polygon points="${a.map(P).join(' ')}" vector-effect="non-scaling-stroke"/>`).join('')}</g>
   <polygon points="${outline.map(P).join(' ')}" fill="var(--land)"/>
@@ -304,7 +292,7 @@ const PIU = d => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + 1);
 // Modifica di una notte (una riga di Programma): per spostarla su un'altra tappa si cambia la tappa; un nome nuovo crea una tappa nuova.
 function modificaGiorno(g) {
   const r = D.giorni.find(x => x[0] === g.data), nomi = [...new Set(T.map(t => t.nome))], dato = { tappa: r[1], tipo: r[2], cosa: r[4], dormiamo: r[5], stato: r[6], link: r[7], prezzo: r[8] };
-  formModale(GIORNO(g.data) + (g.notte ? '' : ' (ultimo giorno)'), [['tappa', 'Tappa', nomi], ['nuova', 'Oppure una tappa nuova (nome)', 'text'], ['tipo', 'Tipo', Object.keys(TIPI)], ['cosa', 'Cosa facciamo', 'textarea'], ['dormiamo', 'Dormiamo a (vuoto = nella stessa tappa)', ['', ...nomi]], ['stato', 'Stato notte', ['Da prenotare', 'Prenotato']], ['link', 'Link alloggio', 'url'], ['prezzo', 'Prezzo del soggiorno (€)', 'number']], dato, async v => {
+  formModale(GIORNO(g.data) + (g.notte ? '' : ' (ultimo giorno)'), [['tappa', 'Tappa', nomi], ['nuova', 'Oppure una tappa nuova (nome)', 'text'], ['cosa', 'Cosa facciamo', 'textarea'], ['dormiamo', 'Dormiamo a (vuoto = nella stessa tappa)', ['', ...nomi]], ['stato', 'Stato notte', ['Da prenotare', 'Prenotato']], ['link', 'Link alloggio', 'url'], ['prezzo', 'Prezzo del soggiorno (€)', 'number']], dato, async v => {
     const { nuova, ...dati } = v; if (nuova) dati.tappa = nuova;
     try { sessionStorage.setItem('riapri', g.data); } catch {}
     await scrivi('giorno', { data: g.data, dati });
@@ -382,7 +370,7 @@ function disegna() {
     const [anc, dx, dy, r] = prove.find(q => !urta(q[3])) || prove[0];
     occupati.push(r);
     const num = p.tappe.map(t => t.n).join('·');
-    pin += `<g class="stop" data-n="${prima.n}"><use href="#s-${p.tappe[0].tipo}" x="${x}" y="${y}" fill="var(--tappa)" stroke="var(--land)" stroke-width="2"/>
+    pin += `<g class="stop" data-n="${prima.n}"><use href="#s-transit" x="${x}" y="${y}" fill="var(--tappa)" stroke="var(--land)" stroke-width="2"/>
       <text x="${x}" y="${y + 4}" text-anchor="middle" font-size="${p.tappe.length === 1 ? 12 : p.tappe.length === 2 ? 8.5 : 7}" font-weight="700" fill="var(--tappa-num)">${num}</text>
       <text x="${x + dx}" y="${y + dy}" text-anchor="${anc}" font-size="13" font-weight="600" fill="var(--tappa-nome)" stroke="var(--land)" stroke-width="3" paint-order="stroke">${nome}</text>
       ${nts ? `<text x="${x + dx}" y="${y + dy + 13}" text-anchor="${anc}" font-size="10" fill="var(--muted)" stroke="var(--land)" stroke-width="3" paint-order="stroke">${nts}</text>` : ''}</g>`;
@@ -427,7 +415,7 @@ function elenco() {
   const lista = document.getElementById('list'), al = alloggi(D).attivi, usati = new Set();
   lista.replaceChildren();
   for (const t of T) {
-    const nota = (C[t.slug]?.desc || '').split(/(?<=\.)\s/)[0], icona = `<svg viewBox="-16 -16 32 32"><use href="#s-${t.tipo}" fill="var(--tappa)"/><text y="5.5" text-anchor="middle" font-size="16" font-weight="700" fill="var(--tappa-num)">${t.n}</text></svg>`;
+    const nota = (C[t.slug]?.desc || '').split(/(?<=\.)\s/)[0], icona = `<svg viewBox="-16 -16 32 32"><use href="#s-transit" fill="var(--tappa)"/><text y="5.5" text-anchor="middle" font-size="16" font-weight="700" fill="var(--tappa-num)">${t.n}</text></svg>`;
     const r = riga('tappa', icona, t.nome, [NOTTI(t.notti), t.guida === '' ? '' : 'guida ' + ORE(t.guida)].filter(Boolean).join(' · '), nota, b => corpoTappa(t, b), t.n);
     lista.append(r);
     if (!C[t.slug]) automatico(t).then(a => { const n = r.querySelector('.note'); if (n && a.desc) n.textContent = a.desc.split(/(?<=\.)\s/)[0]; });
