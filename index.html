@@ -342,15 +342,12 @@ const SI = 'Sì', NO = 'No, la notte è nella tappa dopo';
 // Giorno: attività e, se serve, "si dorme qui?" (no = la notte conta nella tappa seguente). Tappa e tappa nuova stanno in "Altri dettagli".
 // Alloggio, stato e prezzo si gestiscono dai blocchi notte.
 function modificaGiorno(g) {
-  const r = D.giorni.find(x => x[0] === g.data), nomi = [...new Set(T.map(t => t.nome))], i = T.findIndex(t => t.giorni.some(x => x.data === g.data));
-  const resta = !r[5] || slug(r[5]) === slug(r[1]), dato = { tappa: r[1], cosa: r[4], dorme: resta ? SI : NO };
-  formModale(GIORNO(g.data) + (g.notte ? '' : ' (ultimo giorno)'), [['cosa', 'Cosa facciamo', 'textarea'], ...(g.notte ? [['dorme', 'Dormiamo qui?', [SI, NO]]] : []),
-    { altri: 'Altri dettagli', righe: [['tappa', 'Tappa', nomi], ['nuova', 'Oppure una tappa nuova (nome)', 'text']] }], dato, async v => {
-    const { nuova, dorme, ...dati } = v; if (nuova) dati.tappa = nuova;
-    if (g.notte) dati.dormiamo = dorme === SI ? '' : resta ? (T[i + 1]?.nome || '') : r[5]; // "No" già impostato: si lascia com'è
+  const r = D.giorni.find(x => x[0] === g.data), senza = !r[1]; // un giorno svuotato (errore "notte senza tappa") chiede anche la tappa
+  const nomi = [...new Set(T.map(t => t.nome))];
+  formModale(GIORNO(g.data) + (g.notte ? '' : ' (ultimo giorno)'), [...(senza ? [['tappa', 'Tappa', ['', ...nomi]]] : []), ['cosa', 'Cosa facciamo (una riga = un punto)', 'textarea']], { cosa: r[4], tappa: '' }, async v => {
     try { sessionStorage.setItem('riapri', g.data); } catch {}
-    await scrivi('giorno', { data: g.data, dati });
-  });
+    await scrivi('giorno', { data: g.data, dati: senza ? { cosa: v.cosa, tappa: v.tappa } : { cosa: v.cosa } });
+  }, undefined, senza ? ['tappa'] : []);
 }
 // gli alloggi di una tappa: se il nome ricorre più volte (Marrakech) vanno alla tappa che contiene la loro prima notte
 const alloggiDi = (t, al) => al.filter(v => v.slug === t.slug && (t.date.includes(v.date[0]) || !T.some(u => u.slug === t.slug && u !== t && u.date.includes(v.date[0]))));
