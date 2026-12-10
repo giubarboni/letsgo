@@ -37,7 +37,6 @@
   .t-bag button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
   .t-stub .btn { padding: 9px 12px; font-size: 13px; }
   .t-price { font-size: 18px; font-weight: 700; }
-  .aggiungi { margin-bottom: 16px; }
   .chi { margin: 24px 0 12px; font-size: 18px; }
 </style>
 </head>
@@ -77,7 +76,9 @@ function modulo(d, riga) {
   formModale(riga ? 'Modifica volo' : 'Aggiungi volo', righe, dato, nuovo => scrivi('volo', { vecchio, nuovo }), riga && (() => scrivi('volo', { vecchio, nuovo: null })), ['data', 'da', 'a']);
 }
 pagina(d => {
-  const nuovo = el('button', 'btn aggiungi', 'Aggiungi volo'); nuovo.type = 'button'; nuovo.onclick = () => modulo(d); root.append(nuovo);
+  const t = document.querySelector('.ptitle'), vecchio = t.querySelector('button'); // il bottone sta nel titolo, che resta quando la pagina si ridisegna
+  if (vecchio) vecchio.remove();
+  const nuovo = el('button', 'btn-testo', 'Aggiungi volo'); nuovo.type = 'button'; nuovo.onclick = () => modulo(d); t.classList.add('con-azione'); t.append(nuovo);
   // Un biglietto per persona: si raggruppa per passeggero (le righe senza nome vanno sotto "Tutti")
   const per = {};
   for (const v of d.voli) (per[v[13] || 'Tutti'] ||= []).push(v);
