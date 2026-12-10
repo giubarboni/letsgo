@@ -138,10 +138,10 @@ const africa = [
 const madagascar = [[-12.0,49.3],[-16.0,50.4],[-22.0,47.9],[-25.5,45.2],[-24.0,43.7],[-17.0,44.0],[-15.5,46.3]];
 
 const svg = document.getElementById('map');
-// Forme delle tappe (centrate, 30 × 30): natura = fiore a 9 petali, città = quadrato, transito = cerchio, costa = goccia.
+// Forma delle tappe: cerchio (30 × 30, centrato).
 let out = `<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
   <path d="M0,1 L9,5 L0,9 z" fill="var(--route-line)"/></marker>
-  <circle id="s-transit" r="15"/>
+  <circle id="s-transit" r="15"/></defs>
   <rect x="-3000" y="-3000" width="7000" height="7000" fill="var(--sea)"/>
   <g fill="var(--land-africa)">${[africa, madagascar].map(a => `<polygon points="${a.map(P).join(' ')}" vector-effect="non-scaling-stroke"/>`).join('')}</g>
   <polygon points="${outline.map(P).join(' ')}" fill="var(--land)"/>
