@@ -68,7 +68,9 @@ const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().repla
 const TIPI = { 'Natura': 'nat', 'Città / cultura': 'city', 'Costa': 'coast', 'Transito': 'transit' };
 function tappe(d) {
   const out = [];
+  out.vuoti = []; // giorni svuotati (senza tappa): una notte senza dove dormire è un errore da segnalare
   for (const [data, nome, tipo, guida, cosa, dorm, stato, link, prezzo] of d.giorni) {
+    if (!nome) { out.vuoti.push({ data, notte: data < d.viaggio.ritorno }); continue; }
     let t = out.at(-1);
     if (!t || t.nome !== nome) out.push(t = { n: out.length + 1, nome, slug: slug(nome), tipo: TIPI[tipo] || 'city', guida, ll: (d.coordinate[nome] || '').split(',').map(Number), giorni: [], notti: 0 });
     const notte = data < d.viaggio.ritorno; // l'ultimo giorno non ha notte
@@ -87,6 +89,8 @@ function tappe(d) {
     t.da = [t.giorni[0].data, ...t.date].sort()[0];
     t.a = dopo ? new Date(new Date(dopo + 'T12:00').getTime() + 864e5).toISOString().slice(0, 10) : ultima;
   }
+  // errore: la tappa che precede una notte vuota (o la prima, se la notte vuota è all'inizio) si colora di rosso
+  for (const v of out.vuoti.filter(v => v.notte)) { const prima = out.filter(t => t.giorni.at(-1).data < v.data).at(-1) || out[0]; if (prima) prima.errore = true; }
   return out;
 }
 // Soggiorni: notti consecutive nella stessa tappa e nella stessa struttura.

@@ -118,7 +118,8 @@ function doPost(e) {
     }
     if (r.azione === 'giorno') { // data (aaaa-mm-gg) + dati: si cambiano solo i campi presenti
       const s = ss.getSheetByName('Programma'), ultima = s.getLastRow(), d = r.dati || {};
-      if ('tappa' in d && !String(d.tappa).trim()) return out({ errore: 'La tappa non può essere vuota' });
+      if (r.svuota) Object.keys(COL_GIORNO).forEach(k => d[k] = ''); // "elimina" un giorno: la data resta (è una formula), il resto si svuota
+      else if ('tappa' in d && !String(d.tappa).trim()) return out({ errore: 'La tappa non può essere vuota' });
       const i = s.getRange(2, 1, Math.max(ultima - 1, 1), 1).getValues().findIndex(x => giorno(x[0]) === r.data);
       if (i < 0) return out({ errore: 'Giorno non trovato: ricarica la pagina' });
       Object.keys(COL_GIORNO).filter(k => k in d).forEach(k => s.getRange(i + 2, COL_GIORNO[k]).setValue(k === 'prezzo' && d[k] !== '' ? Number(d[k]) : d[k]));
