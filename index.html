@@ -70,7 +70,7 @@
   /* Elenco: una riga espandibile per tappa e, sotto, una per ogni alloggio */
   .riga { border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent); font-size: 14px; line-height: 1.4; }
   .riga:last-child { border-bottom: 0; }
-  .riga summary { display: grid; grid-template-columns: 26px 1fr 10px; gap: 10px; align-items: start; padding: 14px 0; list-style: none; cursor: pointer; }
+  .riga summary { display: grid; grid-template-columns: 26px 1fr 10px; gap: 10px; align-items: start; padding: 14px 12px 14px 0; list-style: none; cursor: pointer; }
   .riga summary::-webkit-details-marker { display: none; }
   .riga summary::after { content: ''; width: 6px; height: 6px; margin-top: 6px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s; }
   .riga[open] summary::after { transform: rotate(-135deg); margin-top: 9px; }
