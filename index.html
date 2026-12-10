@@ -395,7 +395,7 @@ async function eliminaAlloggio(v, riapri) {
 }
 // Blocco di una notte: l'alloggio di quella notte (o "da scegliere"); modifica in alto a destra, link all'annuncio
 function bloccoNotte(t, notte, v, riapri) {
-  const nome = !v ? 'Alloggio da scegliere' : v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio';
+  const nome = !v ? 'Aggiungi alloggio' : v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio';
   const esp = v && v.stato !== 'Da prenotare'; // da prenotare: niente da mostrare oltre al titolo, il blocco non si apre
   const b = el(esp ? 'details' : 'div', 'blocco alloggio' + (v ? '' : ' vuoto')), h = el(esp ? 'summary' : 'div', 'bhead'), az = el('div', 'bacts');
   az.append(v ? ibtn(MATITA, 'Modifica ' + nome, () => { riapri(); moduloAlloggio(D, v); })
