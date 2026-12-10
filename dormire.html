@@ -19,7 +19,7 @@
   .stays { display: grid; gap: 16px; }
   .stay { display: flex; gap: 14px; padding: 12px; border-radius: 18px; background: var(--card, color-mix(in srgb, var(--land) 57%, var(--bg))); }
   .stay-txt { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 14px; padding: 4px 0 4px 4px; line-height: 1.35; }
-  .stay-txt b { display: block; font-size: 17px; }
+  .stay-txt b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; } /* il nome dell'annuncio sta su una riga */
   .stay-txt span { display: block; color: var(--muted); font-size: 14px; }
   .stay-txt .stay-price { margin-top: 2px; color: var(--ink); font-size: 16px; font-weight: 700; }
   .stay-txt .stato { width: fit-content; margin-top: 6px; } /* il tag è quello di tutto il sito (stile.css) */
@@ -71,10 +71,10 @@ const dettagli = v => [
 ].filter(Boolean).map(([k, t]) => `<span class="stay-note ${k}">${t}</span>`).join('');
 function stay(v, paese, c, d) {
   // Indicazioni: Google Maps verso la struttura (finché manca, verso la tappa)
-  const dest = encodeURIComponent(v.struttura ? `${v.struttura}, ${v.tappa}, ${paese}` : `${v.tappa}, ${paese}`), foto = v.foto || c?.alloggio?.src; // prima la foto dell'annuncio, poi quella della tappa
-  const a = el('article', v.fuori?.length ? 'stay troppo' : 'stay');
+  const dest = encodeURIComponent(v.struttura && v.struttura !== v.tappa ? `${v.struttura}, ${v.tappa}, ${paese}` : `${v.tappa}, ${paese}`), foto = v.foto || c?.alloggio?.src; // prima la foto dell'annuncio, poi quella della tappa
+  const nome = v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio da scegliere', a = el('article', v.fuori?.length ? 'stay troppo' : 'stay');
   a.innerHTML = `
-    <div class="stay-txt"><div><b>${v.tappa}</b><span>${v.struttura || 'Da scegliere'}</span></div>
+    <div class="stay-txt"><div><b class="stay-nome" title="${nome}">${nome}</b><span>${v.tappa}</span></div>
       <div><span>${v.notti} ${v.notti === 1 ? 'notte' : 'notti'} · ${INTERVALLO(v.da, v.a)}</span>${v.prezzo === '' ? '' : `<span class="stay-price">${EURO(v.prezzo)}</span>`}<span class="stato ${STATO[v.stato] || ''}">${v.stato}</span>${dettagli(v)}</div>
       <div class="stay-act"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener">${iconaSvg(PIN, 18)}Ottieni indicazioni</a><button class="btn stay-tel" type="button" disabled title="Non ancora disponibile">${iconaSvg(TEL, 18)}Contatti</button><button class="btn stay-mod" type="button">Modifica</button></div></div>
     <div class="stay-photo">${foto ? `<img src="${foto}" alt="" loading="lazy">` : ''}<button class="stay-go" type="button" aria-label="Maggiori dettagli" title="Non ancora disponibile" disabled>${iconaSvg(GO, 18)}</button></div>`;

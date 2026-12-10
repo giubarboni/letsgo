@@ -64,6 +64,22 @@ function fotoDaLink(link) {
     return m ? m[1].replace(/&amp;/g, '&') : '';
   } catch (x) { return ''; }
 }
+// Nome dell'annuncio (Airbnb, Booking…): il titolo della pagina prima del primo " - " o " – ". Se non si trova, vuoto.
+function nomeDaLink(link) {
+  if (!/^https?:\/\//.test(link)) return '';
+  try {
+    const h = UrlFetchApp.fetch(link, { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15' } }).getContentText();
+    const m = h.match(/<title[^>]*>([^<]+)<\/title>/);
+    const t = m ? m[1].replace(/&amp;/g, '&').replace(/&#x27;|&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').split(/\s[-–—|]\s/)[0].trim() : '';
+    return /^(airbnb|booking\.com)$/i.test(t) ? '' : t;
+  } catch (x) { return ''; }
+}
+// Da lanciare a mano una volta dall'editor per riempire il nome degli alloggi che hanno un link ma nessun nome (o il nome della tappa).
+function riempiNomi() {
+  const s = SpreadsheetApp.getActive().getSheetByName('Alloggi'), n = s.getLastRow() - 1;
+  if (n < 1) return;
+  s.getRange(2, 1, n, 3).getValues().forEach((r, i) => { if (r[2] && (!r[1] || r[1] === r[0])) { const nome = nomeDaLink(r[2]); if (nome) s.getRange(i + 2, 2).setValue(nome); } });
+}
 // Da lanciare a mano una volta dall'editor per riempire la foto degli alloggi già nel foglio (poi ci pensa il salvataggio dal sito).
 function riempiFoto() {
   const s = SpreadsheetApp.getActive().getSheetByName('Alloggi'), n = s.getLastRow() - 1;
@@ -195,6 +211,8 @@ function doPost(e) {
       else if (k === 'prezzo' || k === 'pagato') v = v === '' ? '' : Number(v);
       s.getRange(riga, i + 1).setValue(v);
     });
+    const nomeC = s.getRange(riga, 2); // il nome si prende dall'annuncio se manca, se è il nome della tappa o se il link è cambiato lasciando il nome com'era
+    if (n.link && (!n.struttura || n.struttura === n.tappa || (n.link !== linkPrima && r.vecchio && n.struttura === r.vecchio.struttura))) { const nome = nomeDaLink(n.link); if (nome) nomeC.setValue(nome); }
     const foto = s.getRange(riga, 13);
     if (!n.link) foto.setValue(''); else if (n.link !== linkPrima || !foto.getValue()) foto.setValue(fotoDaLink(n.link)); // foto nuova solo se il link è cambiato (o manca)
     return out({ ok: true });

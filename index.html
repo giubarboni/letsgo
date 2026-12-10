@@ -70,7 +70,8 @@
   .riga[open] summary::after { transform: rotate(-135deg); margin-top: 9px; }
   .riga summary:hover .t { text-decoration: underline; }
   .riga .n { width: 26px; height: 26px; }
-  .riga .t { font-size: 18px; line-height: 1.25; }
+  .riga summary > div { min-width: 0; }
+  .riga .t { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; line-height: 1.25; } /* titolo su una riga */
   .riga .head { display: block; }
   .riga .meta { display: block; font-size: 13px; }
   .riga .corpo { padding: 0 0 14px 36px; }
@@ -397,7 +398,7 @@ function elenco() {
     // gli alloggi di questa tappa: se il nome ricorre più volte (Marrakech) vanno alla tappa che contiene la loro prima notte
     for (const v of al) if (!usati.has(v) && v.slug === t.slug && (t.date.includes(v.date[0]) || !T.some(u => u.slug === t.slug && u !== t && u.date.includes(v.date[0])))) {
       usati.add(v);
-      lista.append(riga('alloggio', `<span class="letto">${BED}</span>`, v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio a ' + v.tappa, [INTERVALLO(v.da, v.a), NOTTI(v.notti), v.stato].join(' · '), '', b => corpoAlloggio(v, b)));
+      lista.append(riga('alloggio', `<span class="letto">${BED}</span>`, v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio da scegliere', [INTERVALLO(v.da, v.a), NOTTI(v.notti), v.stato].join(' · '), '', b => corpoAlloggio(v, b)));
     }
   }
 }
