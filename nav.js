@@ -189,7 +189,7 @@ function modale(titolo, ...nodi) {
   // Titolo e × restano fermi in alto; il contenuto scorre sotto e svanisce in un gradiente (stile.css)
   const ov = el('div', 'dlg-ov'), box = el('div', 'dlg'), head = el('div', 'dlg-head'), corpo = el('div', 'dlg-corpo'), x = el('button', 'dlg-x');
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); x.type = 'button'; x.setAttribute('aria-label', 'Chiudi');
-  x.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  x.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6.4 5L12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>';
   const chiudi = () => { ov.remove(); removeEventListener('keydown', esc); chiudi.dopo?.(); }, esc = e => { if (e.key === 'Escape') chiudi(); };
   x.onclick = chiudi; ov.onclick = e => { if (e.target === ov) chiudi(); }; addEventListener('keydown', esc);
   head.append(el('h2', '', titolo), x); corpo.append(...nodi); box.append(head, corpo); ov.append(box); document.body.append(ov);
@@ -216,8 +216,7 @@ function avviso(titolo, testo) {
 // Barra in alto con una icona per sezione, uguale su tutte le pagine.
 const navbar = el('nav', 'navbar'); navbar.setAttribute('aria-label', 'Sezioni');
 const icona = id => {
-  const [vuota, piena, contorno] = ICONE[id], attuale = id === cur, linea = contorno && !attuale;
-  return `<svg viewBox="0 -960 960 960" width="24" height="24" fill="${linea ? 'none' : 'currentColor'}"${linea ? ' stroke="currentColor" stroke-width="55" stroke-linejoin="round"' : ''}><path d="${attuale ? piena : vuota}"/></svg>`;
+  return iconaSvg(ICONE[id][1]); // sempre piene: la sezione attuale si distingue dal colore del cerchio
 };
 navbar.innerHTML = PAGES.map(([id, href, nome]) => `<a href="${href}" title="${nome}" aria-label="${nome}"${id === cur ? ' aria-current="page"' : ''}>${icona(id)}</a>`).join('');
 document.body.prepend(navbar);
@@ -226,7 +225,7 @@ if (cur !== 'mappa') document.querySelector('.page').prepend(el('h1', 'ptitle', 
 
 const root = document.getElementById('root');
 // Bottone "+ Aggiungi …" (testo blu); nelPannello = nel titolo della pagina, a destra (si rimpiazza quando la pagina si ridisegna)
-const aggiungi = (label, click) => { const b = el('button', 'btn-testo'); b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'; b.append(label); b.onclick = click; return b; };
+const aggiungi = (label, click) => { const b = el('button', 'btn-testo'); b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>'; b.append(label); b.onclick = click; return b; };
 const aggiungiNelTitolo = b => { const t = document.querySelector('.ptitle'); t.querySelector('.btn-testo')?.remove(); t.classList.add('con-azione'); t.append(b); };
 // Bottoni di una scheda: senza link (documento non ancora caricato) restano disattivati.
 const bottoni = (act, lista) => { for (const [l, u] of lista) {
