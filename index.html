@@ -368,7 +368,9 @@ async function eliminaGiorno(g) {
 function corpoTappa(t, box, azioni = true) {
   const al = alloggiDi(t, alloggi(D).attivi), visti = new Set(), riapri = () => { try { sessionStorage.setItem('riapri', t.giorni[0].data); } catch {} };
   // timeline: un blocco per giorno e uno per notte (un alloggio di due notti compare due volte), in ordine di data; a pari data prima il giorno
-  const voci = [...t.giorni.map(g => ({ d: g.data, k: 0, g })), ...t.date.map(d => ({ d, k: 1 }))].sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : x.k - y.k);
+  // una notte dormita qui dopo un giorno passato altrove (il 7 gen a Essaouira, notte a Marrakech) porta con sé il blocco di quel giorno
+  const altrove = t.date.filter(d => !t.giorni.some(g => g.data === d)).map(d => D.giorni.find(x => x[0] === d)).filter(x => x && x[1]).map(x => ({ d: x[0], k: 0, g: { data: x[0], cosa: x[4], notte: x[0] < D.viaggio.ritorno } }));
+  const voci = [...t.giorni.map(g => ({ d: g.data, k: 0, g })), ...altrove, ...t.date.map(d => ({ d, k: 1 }))].sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : x.k - y.k);
   for (const x of voci) {
     if (x.k) { const vs = al.filter(v => v.date.includes(x.d)); vs.forEach(v => { visti.add(v); box.append(bloccoNotte(t, x.d, v, riapri)); }); if (!vs.length) box.append(bloccoNotte(t, x.d, null, riapri)); continue; }
     const g = x.g, b = el('div', 'blocco giorno'), n = el('div', 'bnum'), c = el('div', 'bcosa'), az = el('div', 'bacts');
@@ -395,7 +397,7 @@ async function eliminaAlloggio(v, riapri) {
 function bloccoNotte(t, notte, v, riapri) {
   const nome = !v ? 'Aggiungi notte' : v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio';
   const esp = v && v.stato !== 'Da prenotare'; // da prenotare: niente da mostrare oltre al titolo, il blocco non si apre
-  const b = el(esp ? 'details' : 'div', 'blocco alloggio' + (esp ? '' : ' vuoto')), h = el(esp ? 'summary' : 'div', 'bhead'), az = el('div', 'bacts');
+  const b = el(esp ? 'details' : 'div', 'blocco alloggio' + (v ? '' : ' vuoto')), h = el(esp ? 'summary' : 'div', 'bhead'), az = el('div', 'bacts');
   az.append(v ? ibtn(MATITA, 'Modifica ' + nome, () => { riapri(); moduloAlloggio(D, v); })
     : ibtn(PIU_ICONA, 'Aggiungi notte del ' + GIORNO(notte), () => { riapri(); moduloAlloggio(D, null, { tappa: t.nome, arrivo: notte, partenza: PIU(notte) }); }));
   if (v) {
