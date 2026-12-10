@@ -390,7 +390,8 @@ async function eliminaAlloggio(v, riapri) {
 // Blocco di una notte: l'alloggio di quella notte (o "da scegliere"); modifica in alto a destra, link all'annuncio
 function bloccoNotte(t, notte, v, riapri) {
   const nome = !v ? 'Alloggio da scegliere' : v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio';
-  const b = el(v ? 'details' : 'div', 'blocco alloggio'), h = el(v ? 'summary' : 'div', 'bhead'), az = el('div', 'bacts');
+  const esp = v && v.stato !== 'Da prenotare'; // da prenotare: niente da mostrare oltre al titolo, il blocco non si apre
+  const b = el(esp ? 'details' : 'div', 'blocco alloggio'), h = el(esp ? 'summary' : 'div', 'bhead'), az = el('div', 'bacts');
   az.append(v ? ibtn(MATITA, 'Modifica ' + nome, () => { riapri(); moduloAlloggio(D, v); })
     : ibtn(PIU_ICONA, 'Aggiungi alloggio per la notte del ' + GIORNO(notte), () => { riapri(); moduloAlloggio(D, null, { tappa: t.nome, arrivo: notte, partenza: PIU(notte) }); }));
   if (v) {
@@ -400,10 +401,10 @@ function bloccoNotte(t, notte, v, riapri) {
   const ic = el('span', 'bicon'); ic.innerHTML = BED.replace(/(width|height)="14"/g, '$1="22"');
   const tx = el('div', 'btxt'); tx.append(el('span', 'bdata', nome), el('span', 'binline', [GIORNO(notte), v && v.stato].filter(Boolean).join(' · ')));
   const lft = el('div', 'bnotte'); lft.append(ic, tx);
-  if (v) { const c = el('span', 'bchev'); c.innerHTML = CHEVRON; az.append(c); }
+  if (esp) { const c = el('span', 'bchev'); c.innerHTML = CHEVRON; az.append(c); }
   h.append(lft, az); b.append(h);
   // come in sidebar: aprendo si vedono foto, date, prezzo, pagamenti, chi ha prenotato, cancellazione e il link all'annuncio
-  if (v) b.addEventListener('toggle', () => { if (b.open && !b.querySelector('.corpo')) { const c = el('div', 'corpo'); b.append(c); corpoAlloggio(v, c); } });
+  if (esp) b.addEventListener('toggle', () => { if (b.open && !b.querySelector('.corpo')) { const c = el('div', 'corpo'); b.append(c); corpoAlloggio(v, c); } });
   return b;
 }
 // Giorno nuovo in fondo alla tappa. Una notte c'è sempre, ma si può passare altrove ("Dormiamo a" = un'altra tappa: il giorno resta senza notte nella tappa).
