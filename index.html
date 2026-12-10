@@ -63,6 +63,8 @@
   .blocco.alloggio .bmeta { color: color-mix(in srgb, var(--bg) 78%, var(--sabbia-scuro)); }
   .blocco.alloggio .ib { background: color-mix(in srgb, var(--bg) 16%, transparent); color: var(--bg); }
   .blocco.alloggio .ib:hover { background: color-mix(in srgb, var(--bg) 26%, transparent); }
+  .blocco.alloggio .ib.elimina { background: color-mix(in srgb, var(--errore) 30%, transparent); color: #ffb4a8; }
+  .blocco.alloggio .ib.elimina:hover { background: color-mix(in srgb, var(--errore) 45%, transparent); }
   .bnotte { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .bicon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--bg) 18%, transparent); }
   .btxt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; }
@@ -378,13 +380,22 @@ function corpoTappa(t, box) {
   az.append(aggiungi('Aggiungi giorno', () => aggiungiGiorno(t)), aggiungi('Aggiungi notte', () => { riapri(); moduloAlloggio(D, null, { tappa: t.nome, arrivo: t.da, partenza: t.a }); }));
   box.append(az);
 }
+// Elimina l'alloggio (tutte le sue notti) dal foglio, con conferma
+async function eliminaAlloggio(v, riapri) {
+  if (!await conferma('Eliminare ' + (v.struttura && v.struttura !== v.tappa ? v.struttura : 'l’alloggio') + '?', v.notti > 1 ? 'Sparisce dal foglio con tutte e ' + v.notti + ' le sue notti. Per tenerne traccia, usa lo stato Cancellato.' : 'Sparisce dal foglio. Per tenerne traccia, usa lo stato Cancellato.')) return;
+  riapri();
+  scrivi('alloggio', { vecchio: { tappa: v.tappa, struttura: v.struttura, arrivo: v.da, partenza: v.a }, nuovo: null }).catch(e => avviso('Alloggio non eliminato', e.message === 'Failed to fetch' ? 'Serve la rete per salvare' : e.message));
+}
 // Blocco di una notte: l'alloggio di quella notte (o "da scegliere"); modifica in alto a destra, link all'annuncio
 function bloccoNotte(t, notte, v, riapri) {
   const nome = !v ? 'Alloggio da scegliere' : v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio';
   const b = el(v ? 'details' : 'div', 'blocco alloggio'), h = el(v ? 'summary' : 'div', 'bhead'), az = el('div', 'bacts');
   az.append(v ? ibtn(MATITA, 'Modifica ' + nome, () => { riapri(); moduloAlloggio(D, v); })
     : ibtn(PIU_ICONA, 'Aggiungi alloggio per la notte del ' + GIORNO(notte), () => { riapri(); moduloAlloggio(D, null, { tappa: t.nome, arrivo: notte, partenza: PIU(notte) }); }));
-  if (v) az.firstChild.addEventListener('click', e => e.stopPropagation()), az.firstChild.addEventListener('click', e => e.preventDefault()); // la matita non apre/chiude il blocco
+  if (v) {
+    az.append(ibtn(CESTINO, 'Elimina ' + nome, () => eliminaAlloggio(v, riapri), 'elimina'));
+    az.querySelectorAll('.ib').forEach(x => x.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); })); // matita e cestino non aprono/chiudono il blocco
+  }
   const ic = el('span', 'bicon'); ic.innerHTML = BED.replace(/(width|height)="14"/g, '$1="22"');
   const tx = el('div', 'btxt'); tx.append(el('span', 'bdata', nome), el('span', 'binline', [GIORNO(notte), v && v.stato].filter(Boolean).join(' · ')));
   const lft = el('div', 'bnotte'); lft.append(ic, tx);
