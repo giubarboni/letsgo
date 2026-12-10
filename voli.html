@@ -60,13 +60,36 @@ function biglietto(riga, d) {
       <div class="t-bag">${bag ? `${iconaSvg(ICONE.valigia[0])}${bagagli !== '' ? `<span>×${bagagli}</span>` : ''}${infoBagagli ? `<button type="button" aria-label="Bagagli ammessi">${iconaSvg(INFO)}</button>` : ''}` : ''}</div>
       <span class="stato ${STATO[stato] || ''}">${stato}</span></div><div class="actions"></div></div>`;
   if (infoBagagli) t.querySelector('.t-bag button').onclick = () => modale('Bagagli ammessi', (() => { const ul = el('ul'); infoBagagli.split('\n').forEach(x => ul.append(el('li', '', x))); return ul; })());
-  bottoni(t.querySelector('.actions'), [["Carta d'imbarco", linkCarta], ['Maggiori informazioni', linkInfo]]);
+  const az = t.querySelector('.actions');
+  if (linkCarta) bottoni(az, [["Carta d'imbarco", linkCarta]]);
+  az.append(caricaCarta(riga, linkCarta ? 'Sostituisci' : "Aggiungi carta d'imbarco"));
+  bottoni(az, [['Maggiori informazioni', linkInfo]]);
   const m = el('button', 'btn', 'Modifica'); m.type = 'button'; m.onclick = () => modulo(d, riga); t.querySelector('.actions').append(m);
   return t;
 }
 // la tacca sta sulla linea tratteggiata, all'inizio della parte bassa: si ricalcola se cambia la larghezza
 const tacche = () => document.querySelectorAll('.ticket').forEach(t => t.style.setProperty('--cy', t.querySelector('.t-stub').offsetTop + 'px'));
 // Aggiungere (riga assente: si scelgono i passeggeri) o modificare un biglietto: scrive nel foglio tramite scrivi() (nav.js).
+// Carta d'imbarco: il file va nella cartella Drive condivisa (lo salva lo script, chi carica non deve accedere a nulla); le foto si rimpiccioliscono prima di partire.
+function caricaCarta(riga, label) {
+  const b = el('button', 'btn', label), inp = el('input'); b.type = 'button'; inp.type = 'file'; inp.accept = 'application/pdf,image/*'; inp.hidden = true;
+  b.onclick = () => inp.click();
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    b.disabled = true; b.textContent = 'Carico…';
+    try {
+      let blob = f;
+      if (f.type.startsWith('image/')) { // massimo 1800 px sul lato lungo, JPEG
+        const im = await createImageBitmap(f), k = Math.min(1, 1800 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
+      }
+      const dati = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = ko; r.readAsDataURL(blob); });
+      await scrivi('carta', { vecchio: { volo: riga[0], data: riga[1], numero: riga[4], passeggero: riga[13] }, file: { tipo: blob.type, dati } });
+    } catch (e) { alert('Carta d\'imbarco non caricata: ' + e.message); b.disabled = false; b.textContent = label; }
+  };
+  const w = el('span'); w.style.display = 'contents'; w.append(b, inp); return w;
+}
 const CAMPI = ['volo', 'data', 'da', 'a', 'numero', 'oraP', 'oraA', 'stato', 'prezzo', 'linkCarta', 'linkInfo', 'bagagli', 'infoBagagli', 'passeggero'];
 function modulo(d, riga) {
   const dato = riga ? Object.fromEntries(CAMPI.map((k, i) => [k, riga[i]])) : { volo: 'Andata', stato: 'Da prenotare' };

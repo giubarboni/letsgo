@@ -49,6 +49,7 @@ function doGet() {
 
 // Scrittura dal sito. Nessun codice: chi conosce l'indirizzo dello script può scrivere (l'indirizzo sta nel repository).
 // Schede: Alloggi, Valigia, Voli (un volo per riga e per passeggero) e Auto. Programma: azione "giorno" (una notte = una riga, si ritrova per data). Alloggi: azione "alloggio" con vecchio (riga com'era, null se nuova) e nuovo (riga come deve diventare, null per eliminare).
+const CARTE = '1g4AyFLnf59Fs9Qtr6UAlALL4DzNMAF3z'; // cartella Drive delle carte d'imbarco (condivisa solo con chi viaggia)
 const COL_VOLI = ['volo', 'data', 'da', 'a', 'numero', 'oraP', 'oraA', 'stato', 'prezzo', 'linkCarta', 'linkInfo', 'bagagli', 'infoBagagli', 'passeggero'];
 const COL_GIORNO = { tappa: 2, tipo: 3, cosa: 5, dormiamo: 6, stato: 7, link: 8, prezzo: 9 }; // numero di colonna di Programma; Data (A) e Guida (D) sono formule e non si toccano
 const COL_AUTO = ['nome', 'modello', 'totale', 'stato', 'link', 'ritiro', 'riconsegna', null, null, null, 'posti', 'bagagli', 'cambio', 'clima', 'franchigia', 'cauzione']; // null = formule (giorni, prezzo al giorno, a persona)
@@ -152,6 +153,21 @@ function doPost(e) {
           c.setValue(v);
         });
       });
+      return out({ ok: true });
+    }
+    if (r.azione === 'carta') { // vecchio: come per 'volo'; file: { tipo, dati (base64) } → salvato in Drive, il link va nel foglio
+      const f = r.file, s = ss.getSheetByName('Voli'), o = r.vecchio;
+      if (!f || !['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(f.tipo)) return out({ errore: 'Solo PDF o immagini' });
+      if (String(f.dati).length > 7e6) return out({ errore: 'File troppo grande (massimo circa 5 MB)' });
+      const v = s.getRange(2, 1, Math.max(s.getLastRow() - 1, 1), 14).getValues();
+      const i = v.findIndex(x => x[0] === o.volo && giorno(x[1]) === o.data && x[4] === o.numero && x[13] === o.passeggero);
+      if (i < 0) return out({ errore: 'Questo volo è cambiato nel frattempo: ricarica la pagina' });
+      const ext = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[f.tipo];
+      const nome = [v[i][13], v[i][0], v[i][4], giorno(v[i][1])].filter(Boolean).join(' ') + '.' + ext;
+      const file = DriveApp.getFolderById(CARTE).createFile(Utilities.newBlob(Utilities.base64Decode(f.dati), f.tipo, nome));
+      const c = s.getRange(i + 2, COL_VOLI.indexOf('linkCarta') + 1), vecchia = String(c.getValue()).match(/[-\w]{25,}/);
+      c.setValue(file.getUrl());
+      try { const x = vecchia && DriveApp.getFileById(vecchia[0]); if (x && x.getParents().next().getId() === CARTE) x.setTrashed(true); } catch (e) {} // la carta sostituita va nel cestino
       return out({ ok: true });
     }
     if (r.azione !== 'alloggio') return out({ errore: 'Azione sconosciuta' });
