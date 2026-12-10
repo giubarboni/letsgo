@@ -389,7 +389,8 @@ function corpoAlloggio(v, box) {
   }
 }
 function elenco() {
-  const lista = document.getElementById('list'), al = alloggi(D).attivi, usati = new Set();
+  const lista = document.getElementById('list'), usati = new Set();
+  const al = alloggi(D).attivi.filter(v => v.link); // senza un link di riferimento un alloggio non compare (da prenotare o annunci tenuti d'occhio sì, se hanno il link)
   lista.replaceChildren();
   for (const t of T) {
     const icona = `<svg viewBox="-16 -16 32 32"><use href="#s-transit" fill="var(--tappa)"/><text y="5.5" text-anchor="middle" font-size="16" font-weight="700" fill="var(--tappa-num)">${t.n}</text></svg>`;
@@ -398,7 +399,7 @@ function elenco() {
     // gli alloggi di questa tappa: se il nome ricorre più volte (Marrakech) vanno alla tappa che contiene la loro prima notte
     for (const v of al) if (!usati.has(v) && v.slug === t.slug && (t.date.includes(v.date[0]) || !T.some(u => u.slug === t.slug && u !== t && u.date.includes(v.date[0])))) {
       usati.add(v);
-      lista.append(riga('alloggio', `<span class="letto">${BED}</span>`, v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio da scegliere', [INTERVALLO(v.da, v.a), NOTTI(v.notti), v.stato].join(' · '), '', b => corpoAlloggio(v, b)));
+      lista.append(riga('alloggio', `<span class="letto">${BED}</span>`, v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio', [INTERVALLO(v.da, v.a), NOTTI(v.notti), v.stato].join(' · '), '', b => corpoAlloggio(v, b)));
     }
   }
 }
