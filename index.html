@@ -70,6 +70,24 @@
   .mtodo { margin: 0; padding-left: 18px; font-size: 14px; }
   .mtodo li { display: list-item; padding: 3px 0; border: 0; font-size: 14px; cursor: default; }
   ol { list-style: none; margin: 0; padding: 0; }
+  /* Elenco: una riga espandibile per tappa e, sotto, una per ogni alloggio */
+  .riga { border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent); font-size: 12px; line-height: 1.35; }
+  .riga:last-child { border-bottom: 0; }
+  .riga summary { display: grid; grid-template-columns: 22px 1fr 10px; gap: 8px; align-items: start; padding: 14px 0; list-style: none; cursor: pointer; }
+  .riga summary::-webkit-details-marker { display: none; }
+  .riga summary::after { content: ''; width: 6px; height: 6px; margin-top: 5px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s; }
+  .riga[open] summary::after { transform: rotate(-135deg); margin-top: 8px; }
+  .riga summary:hover .t { text-decoration: underline; }
+  .riga .corpo { padding: 0 0 14px 30px; }
+  .riga.alloggio { margin-left: 30px; border-bottom: 0; }
+  .riga.alloggio summary { padding: 8px 0; }
+  .riga.alloggio .corpo { padding-left: 30px; }
+  .letto { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+  .dato { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 13px; }
+  .dato span:first-child { color: var(--muted); }
+  .corpo .foto { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; margin: 0 0 10px; border-radius: 10px; background: var(--line); }
+  .corpo .mphotos { margin: 0 0 12px; padding: 0 0 10px; }
+  .corpo .btn { display: inline-block; margin-top: 8px; font-size: 13px; }
   li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 18px 0; font-size: 12px; line-height: 1.35; border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent); }
   li:last-child { border-bottom: 0; }
   .n { width: 22px; height: 22px; }
@@ -87,7 +105,7 @@
 <div class="side">
 <aside class="panel drag">
   <div class="phead"><div class="grab"></div><h1>Tappe</h1></div>
-  <ol id="list" class="plist"></ol>
+  <div id="list" class="plist"></div>
 </aside>
 <div class="legend">
   <span><svg viewBox="-15 -15 30 30"><use href="#s-nat" fill="var(--tappa)"/></svg>Natura</span>
@@ -238,7 +256,6 @@ const fit = () => {
 };
 addEventListener('pagehide', () => { try { sessionStorage.setItem('mappa', JSON.stringify({ tx, ty, sc, i: snapI })); } catch {} });
 
-document.getElementById('list').addEventListener('click', e => { const li = e.target.closest('[data-n]'); if (li) openTappa(+li.dataset.n); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeTappa(); });
 addEventListener('resize', () => { minSc = calcMin(); sc = Math.max(sc, minSc); apply(); goSnap(snapI); });
 
@@ -294,15 +311,9 @@ function modificaGiorno(g) {
   });
 } // tappe dal foglio, contenuti da tappe.md (o, per le tappe nuove, da Wikipedia)
 const NOTTI = n => n ? `${n} ${n === 1 ? 'notte' : 'notti'}` : '';
-function openTappa(n) {
-  const t = T[n - 1], c = C[t.slug];
-  sheet.replaceChildren();
-  const head = el('div', 'mhead'), titles = el('div');
-  titles.append(el('h2', '', t.nome), el('div', 'mmeta', [INTERVALLO(t.da, t.a), NOTTI(t.notti)].filter(Boolean).join(' · ')));
-  const x = el('button', 'mclose', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Chiudi'); x.onclick = closeTappa;
-  head.append(titles, x); sheet.append(head);
-  modal.hidden = false; sheet.scrollTop = 0;
-  const extra = el('div'); sheet.append(extra);
+// Corpo di una tappa (foto, descrizione, giorno per giorno): lo usano la scheda sulla mappa e le righe dell'elenco
+function corpoTappa(t, box) {
+  const c = C[t.slug], extra = el('div'); box.append(extra);
   const riempi = c => {
     if (c?.foto.length) {
       const strip = el('div', 'mphotos');
@@ -319,12 +330,22 @@ function openTappa(n) {
     if (c?.desc) extra.append(el('p', 'mdesc', c.desc));
   };
   if (c) riempi(c); else automatico(t).then(a => { if (extra.isConnected) riempi(a); });
-  sheet.append(el('div', 'mlabel', t.giorni.length > 1 ? 'Giorno per giorno' : 'Cosa facciamo'));
+  box.append(el('div', 'mlabel', t.giorni.length > 1 ? 'Giorno per giorno' : 'Cosa facciamo'));
   for (const g of t.giorni) {
     const h = el('div', 'mday'), b = el('button', 'btn', 'Modifica'); b.type = 'button'; b.onclick = () => modificaGiorno(g);
-    h.append(el('span', '', GIORNO(g.data) + (g.notte ? '' : ' · ultimo giorno')), b); sheet.append(h);
-    if (g.cosa) { const ul = el('ul', 'mtodo'); g.cosa.split('\n').forEach(r => ul.append(el('li', '', r))); sheet.append(ul); }
+    h.append(el('span', '', GIORNO(g.data) + (g.notte ? '' : ' · ultimo giorno')), b); box.append(h);
+    if (g.cosa) { const ul = el('ul', 'mtodo'); g.cosa.split('\n').forEach(r => ul.append(el('li', '', r))); box.append(ul); }
   }
+}
+function openTappa(n) {
+  const t = T[n - 1];
+  sheet.replaceChildren();
+  const head = el('div', 'mhead'), titles = el('div');
+  titles.append(el('h2', '', t.nome), el('div', 'mmeta', [INTERVALLO(t.da, t.a), NOTTI(t.notti)].filter(Boolean).join(' · ')));
+  const x = el('button', 'mclose', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Chiudi'); x.onclick = closeTappa;
+  head.append(titles, x); sheet.append(head);
+  modal.hidden = false; sheet.scrollTop = 0;
+  corpoTappa(t, sheet);
 }
 
 // Tratte, segnaposto ed etichette dalle tappe del foglio (coordinate già calcolate dallo script).
@@ -381,6 +402,43 @@ function disegna() {
   LIMITI = [Math.min(...la) - 1.5, Math.max(...la) + 1.5, Math.min(...lo) - 1.5, Math.max(...lo) + 1.5];
 }
 
+// Elenco a sinistra: una riga espandibile per tappa (di passaggio o con notti) e, sotto, una per ogni alloggio di quella tappa.
+// Il corpo si costruisce alla prima apertura.
+const BED = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.5"/></svg>';
+function riga(cls, icona, titolo, meta, nota, riempi, n) {
+  const d = el('details', 'riga ' + cls), s = el('summary'), ic = el('span', 'n'), q = el('div'), h = el('div', 'head');
+  if (n) d.dataset.riga = n;
+  ic.innerHTML = icona; h.append(el('span', 't', titolo), el('span', 'meta', meta)); q.append(h);
+  if (nota) q.append(el('div', 'note', nota));
+  s.append(ic, q); d.append(s);
+  d.addEventListener('toggle', () => { if (d.open && !d.querySelector('.corpo')) { const b = el('div', 'corpo'); d.append(b); riempi(b); } });
+  return d;
+}
+function corpoAlloggio(v, box) {
+  if (v.foto) { const i = new Image(); i.className = 'foto'; i.src = v.foto; i.alt = ''; i.loading = 'lazy'; box.append(i); }
+  const dato = (k, x) => { if (x === '' || x == null) return; const r = el('div', 'dato'); r.append(el('span', '', k), el('span', '', x)); box.append(r); };
+  dato('Date', INTERVALLO(v.da, v.a)); dato('Stato', v.stato); dato('Prezzo', EURO(v.prezzo)); if (v.daPagare > 0) dato('Da pagare', EURO(v.daPagare));
+  dato('Prenotato da', v.chi); dato('Cancellazione gratuita fino al', v.scadenza ? GIORNO(v.scadenza) : '');
+  if (/^https:/.test(v.link || '')) {
+    const a = el('a', 'btn', 'Apri su ' + (/airbnb/.test(v.link) ? 'Airbnb' : /booking/.test(v.link) ? 'Booking' : 'il sito')); a.href = v.link; a.target = '_blank'; a.rel = 'noopener'; box.append(a);
+  }
+}
+function elenco() {
+  const lista = document.getElementById('list'), al = alloggi(D).attivi, usati = new Set();
+  lista.replaceChildren();
+  for (const t of T) {
+    const nota = (C[t.slug]?.desc || '').split(/(?<=\.)\s/)[0], icona = `<svg viewBox="-16 -16 32 32"><use href="#s-${t.tipo}" fill="var(--tappa)"/><text y="5.5" text-anchor="middle" font-size="16" font-weight="700" fill="var(--tappa-num)">${t.n}</text></svg>`;
+    const r = riga('tappa', icona, t.nome, [NOTTI(t.notti), t.guida === '' ? '' : 'guida ' + ORE(t.guida)].filter(Boolean).join(' · '), nota, b => corpoTappa(t, b), t.n);
+    lista.append(r);
+    if (!C[t.slug]) automatico(t).then(a => { const n = r.querySelector('.note'); if (n && a.desc) n.textContent = a.desc.split(/(?<=\.)\s/)[0]; });
+    // gli alloggi di questa tappa: se il nome ricorre più volte (Marrakech) vanno alla tappa che contiene la loro prima notte
+    for (const v of al) if (!usati.has(v) && v.slug === t.slug && (t.date.includes(v.date[0]) || !T.some(u => u.slug === t.slug && u !== t && u.date.includes(v.date[0])))) {
+      usati.add(v);
+      lista.append(riga('alloggio', `<span class="letto">${BED}</span>`, v.struttura || 'Alloggio', [INTERVALLO(v.da, v.a), NOTTI(v.notti), v.stato].join(' · '), '', b => corpoAlloggio(v, b)));
+    }
+  }
+}
+
 // Avvio: dati del foglio + descrizioni; poi lista, mappa e posizione salvata.
 addEventListener('viaggio', () => { // il foglio è cambiato: la mappa riparte (posizione e pannello restano), al massimo una volta al minuto
   try { if (Date.now() - sessionStorage.getItem('ricarica') < 60000) return; sessionStorage.setItem('ricarica', Date.now()); } catch { return; }
@@ -388,12 +446,7 @@ addEventListener('viaggio', () => { // il foglio è cambiato: la mappa riparte (
 });
 Promise.all([viaggio(), contenuti().catch(() => ({}))]).then(([d, c]) => {
   D = d; T = tappe(d); C = c;
-  document.getElementById('list').innerHTML = T.map(t => `
-    <li data-n="${t.n}"><span class="n"><svg viewBox="-16 -16 32 32"><use href="#s-${t.tipo}" fill="var(--tappa)"/><text y="5.5" text-anchor="middle" font-size="16" font-weight="700" fill="var(--tappa-num)">${t.n}</text></svg></span>
-    <div><div class="head"><span class="t">${t.nome}</span>
-    <span class="meta">${[NOTTI(t.notti), t.guida === '' ? '' : 'guida ' + ORE(t.guida)].filter(Boolean).join(' · ')}</span></div>
-    <div class="note">${(c[t.slug]?.desc || '').split(/(?<=\.)\s/)[0]}</div></div></li>`).join('');
-  for (const t of T) if (!c[t.slug]) automatico(t).then(a => { const n = document.querySelector(`#list li[data-n="${t.n}"] .note`); if (n && a.desc) n.textContent = a.desc.split(/(?<=\.)\s/)[0]; });
+  elenco();
   disegna();
   // Cambiando pagina e tornando, mappa e bottom sheet restano come li hai lasciati (finché l'app/il browser è aperto).
   let saved = null; try { saved = JSON.parse(sessionStorage.getItem('mappa')); } catch {}
