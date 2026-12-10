@@ -501,7 +501,7 @@ function riga(cls, icona, titolo, meta, nota, riempi, n) {
 function corpoAlloggio(v, box) {
   if (v.foto) { const i = new Image(); i.className = 'foto'; i.src = v.foto; i.alt = ''; i.loading = 'lazy'; box.append(i); }
   const dato = (k, x) => { if (x === '' || x == null) return; const r = el('div', 'dato'); r.append(el('span', '', k), el('span', '', x)); box.append(r); };
-  dato('Date', INTERVALLO(v.da, v.a)); dato('Stato', v.stato); dato('Prezzo', EURO(v.prezzo)); if (v.daPagare > 0) dato('Da pagare', EURO(v.daPagare));
+  dato('Date', INTERVALLO(v.da, v.a)); dato('Prezzo', EURO(v.prezzo)); if (v.daPagare > 0) dato('Da pagare', EURO(v.daPagare));
   dato('Prenotato da', v.chi); dato('Cancellazione gratuita fino al', v.scadenza ? GIORNO(v.scadenza) : '');
   if (/^https:/.test(v.link || '')) {
     const a = el('a', 'btn', 'Apri su ' + (/airbnb/.test(v.link) ? 'Airbnb' : /booking/.test(v.link) ? 'Booking' : 'il sito')); a.href = v.link; a.target = '_blank'; a.rel = 'noopener'; box.append(a);
