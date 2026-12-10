@@ -90,3 +90,10 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Gen
 .navbar svg path { fill-rule: evenodd; } /* icone con buchi (moneta del budget) */
 /* Menu a tendina: chevron nostro, a 16px dal bordo destro */
 .modulo select { -webkit-appearance: none; appearance: none; padding-right: 44px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%2354330d' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; background-size: 12px 8px; }
+
+/* sezione chiusa nei moduli ("Altri dettagli") */
+.modulo .altri { margin: 4px 0 12px; }
+.modulo .altri summary { cursor: pointer; padding: 6px 0; color: var(--azione); font-weight: 500; list-style: none; }
+.modulo .altri summary::-webkit-details-marker { display: none; }
+.modulo .altri summary::before { content: '+ '; }
+.modulo .altri[open] summary::before { content: '– '; }

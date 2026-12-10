@@ -30,7 +30,7 @@ async function scrivi(azione, dati) {
 
 const PERSONE = ['Giulio', 'Elena', 'Giada', 'Lollo'];
 // Modulo in finestra, uguale per tutte le schede. righe: [chiave, nome, tipo] oppure due insieme (stessa riga); tipo = text, url, date, number, time, textarea,
-// 'persone' (caselle, valore = lista) o una lista di scelte (menu). salva(valori) ed elimina() tornano una promessa: se falliscono, l'errore si legge nel modulo.
+// { altri: 'titolo', righe: [...] } (sezione chiusa), 'persone' (caselle, valore = lista) o una lista di scelte (menu). salva(valori) ed elimina() tornano una promessa: se falliscono, l'errore si legge nel modulo.
 function formModale(titolo, righe, dato, salva, elimina, obbligatori = []) {
   const f = el('form', 'modulo'), leggi = {}, err = el('p', 'err'), az = el('div', 'azioni'), ok = el('button', 'btn primario', 'Salva'), ann = el('button', 'btn-testo', 'Annulla'); let chiudi;
   const campo = ([k, nome, tipo]) => {
@@ -44,7 +44,7 @@ function formModale(titolo, righe, dato, salva, elimina, obbligatori = []) {
     else { i.type = tipo; if (tipo === 'number') { i.step = '0.01'; i.min = '0'; i.inputMode = 'decimal'; } }
     i.value = v; i.required = obbligatori.includes(k); leggi[k] = () => i.value.trim(); l.append(i); return l;
   };
-  for (const r of righe) { if (Array.isArray(r[0])) { const g = el('div', 'coppia'); r.forEach(x => g.append(campo(x))); f.append(g); } else f.append(campo(r)); }
+  for (const r of righe) { if (r.altri) { const d = el('details', 'altri'); d.append(el('summary', '', r.altri)); r.righe.forEach(x => { if (Array.isArray(x[0])) { const g = el('div', 'coppia'); x.forEach(y => g.append(campo(y))); d.append(g); } else d.append(campo(x)); }); f.append(d); } else if (Array.isArray(r[0])) { const g = el('div', 'coppia'); r.forEach(x => g.append(campo(x))); f.append(g); } else f.append(campo(r)); }
   ok.type = 'submit'; ann.type = 'button'; ann.onclick = () => chiudi(); // Annulla a sinistra, Salva (primario) a destra
   az.append(ann, ok);
   const vai = async fn => {
@@ -229,9 +229,11 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then
 // Aggiungere (v assente) o modificare un alloggio: scrive nel foglio tramite scrivi() (nav.js).
 function moduloAlloggio(d, v, base = {}) {
   const nomi = [...new Set(tappe(d).map(t => t.nome))], dato = { tappa: v?.tappa ?? base.tappa, struttura: v?.struttura, link: v?.link, arrivo: v?.da ?? base.arrivo, partenza: v?.a ?? base.partenza, stato: v?.stato ?? 'Da prenotare', prezzo: v?.prezzo, pagato: v?.pagato || '', chi: v?.chi, scadenza: v?.scadenza };
-  const righe = [['tappa', 'Tappa', nomi], ['struttura', 'Alloggio', 'text'], ['link', 'Link (Airbnb, Booking…)', 'url'], [['arrivo', 'Arrivo', 'date'], ['partenza', 'Partenza', 'date']], ['stato', 'Stato', ['Da prenotare', 'Prenotato', 'Cancellato']], [['prezzo', 'Prezzo totale (€)', 'number'], ['pagato', 'Pagato (€)', 'number']], ['chi', 'Chi ha prenotato', ['', ...PERSONE]], ['scadenza', 'Cancellazione gratuita fino al', 'date']];
+  const tappaCampo = ['tappa', 'Tappa', nomi], fissa = v || base.tappa; // la tappa si chiede solo se non è già nota
+  const righe = [...(fissa ? [] : [tappaCampo]), ['link', 'Link (Airbnb, Booking…)', 'url'], [['arrivo', 'Arrivo', 'date'], ['partenza', 'Partenza', 'date']], ['stato', 'Stato', ['Da prenotare', 'Prenotato', 'Cancellato']],
+    { altri: 'Altri dettagli', righe: [...(fissa ? [tappaCampo] : []), ['struttura', 'Nome alloggio (se vuoto, quello dell’annuncio)', 'text'], [['prezzo', 'Prezzo totale (€)', 'number'], ['pagato', 'Pagato (€)', 'number']], ['chi', 'Chi ha prenotato', ['', ...PERSONE]], ['scadenza', 'Cancellazione gratuita fino al', 'date']] }];
   const vecchio = v ? { tappa: v.tappa, struttura: v.struttura, arrivo: v.da, partenza: v.a } : null;
-  formModale(v ? 'Modifica alloggio' : 'Aggiungi alloggio', righe, dato, nuovo => {
+  formModale(v ? 'Modifica alloggio' : base.tappa ? 'Aggiungi notte' : 'Aggiungi alloggio', righe, dato, nuovo => {
     if (nuovo.partenza <= nuovo.arrivo) throw new Error('La partenza deve essere dopo l’arrivo');
     return scrivi('alloggio', { vecchio, nuovo });
   }, v && (() => scrivi('alloggio', { vecchio, nuovo: null })), ['tappa', 'arrivo', 'partenza']);
