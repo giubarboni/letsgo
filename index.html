@@ -335,7 +335,7 @@ const PIU_ICONA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" s
 const ibtn = (svg, nome, fn, cls = '') => { const b = el('button', 'ib ' + cls); b.type = 'button'; b.setAttribute('aria-label', nome); b.innerHTML = svg; b.onclick = fn; return b; };
 // "Elimina" un giorno: la data resta (è una formula del foglio), si svuota il resto. Se era una notte, compare l'errore.
 async function eliminaGiorno(g) {
-  if (!await conferma('Svuotare il ' + GIORNO(g.data) + '?', 'Il giorno perde tappa e attività.' + (g.notte ? ' Resterà una notte senza posto dove dormire.' : ''), 'Svuota')) return;
+  if (!await conferma('Svuotare il ' + GIORNO(g.data) + '?', 'Il giorno perde tappa e attività.' + (g.notte ? ' Quella notte resterà senza tappa: dovrai assegnarla a una tappa.' : ''), 'Svuota')) return;
   try { sessionStorage.setItem('riapri', g.data); } catch {}
   scrivi('giorno', { data: g.data, svuota: true }).catch(e => avviso('Giorno non svuotato', e.message === 'Failed to fetch' ? 'Serve la rete per salvare' : e.message));
 }
@@ -496,7 +496,7 @@ function elenco() {
   const vuote = T.vuoti.filter(v => v.notte);
   if (vuote.length) {
     const bx = el('div', 'errore-box'), n = vuote.length;
-    bx.append(el('b', '', n === 1 ? 'Una notte senza posto dove dormire' : n + ' notti senza posto dove dormire'), el('div', '', vuote.map(v => GIORNO(v.data)).join(', ')));
+    bx.append(el('b', '', n === 1 ? 'Una notte senza tappa' : n + ' notti senza tappa'), el('div', '', vuote.map(v => GIORNO(v.data)).join(', ')));
     const a = el('button', 'btn-testo', 'Assegna una tappa'); a.type = 'button'; a.onclick = () => modificaGiorno(vuote[0]);
     bx.append(a); lista.append(bx);
   }
