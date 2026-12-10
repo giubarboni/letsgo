@@ -76,8 +76,9 @@
   .riga[open] summary::after { transform: rotate(-135deg); margin-top: 9px; }
   .riga summary:hover .t { text-decoration: underline; }
   .riga .n { width: 26px; height: 26px; }
-  .riga .t { font-size: 15px; }
-  .riga .meta { font-size: 13px; }
+  .riga .t { font-size: 18px; line-height: 1.25; }
+  .riga .head { display: block; }
+  .riga .meta { display: block; font-size: 13px; }
   .riga .corpo { padding: 0 0 14px 36px; }
   .letto { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
   .dato { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 14px; }
@@ -415,10 +416,9 @@ function elenco() {
   const lista = document.getElementById('list'), al = alloggi(D).attivi, usati = new Set();
   lista.replaceChildren();
   for (const t of T) {
-    const nota = (C[t.slug]?.desc || '').split(/(?<=\.)\s/)[0], icona = `<svg viewBox="-16 -16 32 32"><use href="#s-transit" fill="var(--tappa)"/><text y="5.5" text-anchor="middle" font-size="16" font-weight="700" fill="var(--tappa-num)">${t.n}</text></svg>`;
-    const r = riga('tappa', icona, t.nome, [NOTTI(t.notti), t.guida === '' ? '' : 'guida ' + ORE(t.guida)].filter(Boolean).join(' · '), nota, b => corpoTappa(t, b), t.n);
+    const icona = `<svg viewBox="-16 -16 32 32"><use href="#s-transit" fill="var(--tappa)"/><text y="5.5" text-anchor="middle" font-size="16" font-weight="700" fill="var(--tappa-num)">${t.n}</text></svg>`;
+    const r = riga('tappa', icona, t.nome, [NOTTI(t.notti), t.guida === '' ? '' : 'guida ' + ORE(t.guida)].filter(Boolean).join(' · '), '', b => corpoTappa(t, b), t.n);
     lista.append(r);
-    if (!C[t.slug]) automatico(t).then(a => { const n = r.querySelector('.note'); if (n && a.desc) n.textContent = a.desc.split(/(?<=\.)\s/)[0]; });
     // gli alloggi di questa tappa: se il nome ricorre più volte (Marrakech) vanno alla tappa che contiene la loro prima notte
     for (const v of al) if (!usati.has(v) && v.slug === t.slug && (t.date.includes(v.date[0]) || !T.some(u => u.slug === t.slug && u !== t && u.date.includes(v.date[0])))) {
       usati.add(v);
