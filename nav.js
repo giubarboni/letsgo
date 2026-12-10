@@ -216,7 +216,8 @@ function avviso(titolo, testo) {
 // Barra in alto con una icona per sezione, uguale su tutte le pagine.
 const navbar = el('nav', 'navbar'); navbar.setAttribute('aria-label', 'Sezioni');
 const icona = id => {
-  return iconaSvg(ICONE[id][1]); // sempre piene: la sezione attuale si distingue dal colore del cerchio
+  const [vuota, piena, contorno] = ICONE[id], attuale = id === cur, linea = contorno && !attuale;
+  return `<svg viewBox="0 -960 960 960" width="24" height="24" fill="${linea ? 'none' : 'currentColor'}"${linea ? ' stroke="currentColor" stroke-width="55" stroke-linejoin="round"' : ''}><path d="${attuale ? piena : vuota}"/></svg>`;
 };
 navbar.innerHTML = PAGES.map(([id, href, nome]) => `<a href="${href}" title="${nome}" aria-label="${nome}"${id === cur ? ' aria-current="page"' : ''}>${icona(id)}</a>`).join('');
 document.body.prepend(navbar);
