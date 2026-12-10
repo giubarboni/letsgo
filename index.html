@@ -392,12 +392,12 @@ function elenco() {
   lista.replaceChildren();
   for (const t of T) {
     const icona = `<svg viewBox="-16 -16 32 32"><use href="#s-transit" fill="var(--tappa)"/><text y="5.5" text-anchor="middle" font-size="16" font-weight="700" fill="var(--tappa-num)">${t.n}</text></svg>`;
-    const r = riga('tappa', icona, t.nome, [NOTTI(t.notti), t.guida === '' ? '' : 'guida ' + ORE(t.guida)].filter(Boolean).join(' · '), '', b => corpoTappa(t, b), t.n);
+    const r = riga('tappa', icona, t.nome, [INTERVALLO(t.da, t.a), NOTTI(t.notti), t.guida === '' ? '' : 'guida ' + ORE(t.guida)].filter(Boolean).join(' · '), '', b => corpoTappa(t, b), t.n);
     lista.append(r);
     // gli alloggi di questa tappa: se il nome ricorre più volte (Marrakech) vanno alla tappa che contiene la loro prima notte
     for (const v of al) if (!usati.has(v) && v.slug === t.slug && (t.date.includes(v.date[0]) || !T.some(u => u.slug === t.slug && u !== t && u.date.includes(v.date[0])))) {
       usati.add(v);
-      lista.append(riga('alloggio', `<span class="letto">${BED}</span>`, v.struttura || 'Alloggio', [INTERVALLO(v.da, v.a), NOTTI(v.notti), v.stato].join(' · '), '', b => corpoAlloggio(v, b)));
+      lista.append(riga('alloggio', `<span class="letto">${BED}</span>`, v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio a ' + v.tappa, [INTERVALLO(v.da, v.a), NOTTI(v.notti), v.stato].join(' · '), '', b => corpoAlloggio(v, b)));
     }
   }
 }
