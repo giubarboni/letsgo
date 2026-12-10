@@ -406,7 +406,11 @@ function grappolo(n) {
 function pallini(giorni, x, y, numeri = true) {
   const col = g => g.err ? 'var(--errore)' : 'var(--tappa)';
   const c = grappolo(giorni.length);
-  return c.map(([dx, dy]) => `<circle cx="${x + dx}" cy="${y + dy}" r="${RAGGIO + 2}" fill="var(--land)"/>`).join('') +
+  // buchi tra quattro pallini a quadrato: un pallino in più al centro li chiude
+  const ha = (px, py) => c.some(q => Math.abs(q[0] - px) < 1 && Math.abs(q[1] - py) < 1);
+  const buchi = c.filter(([px, py]) => ha(px + PASSO, py) && ha(px, py + PASSO) && ha(px + PASSO, py + PASSO)).map(([px, py]) => [px + PASSO / 2, py + PASSO / 2]);
+  const riempi = giorni.some(g => g.pass) ? '' : buchi.map(([dx, dy]) => `<circle cx="${x + dx}" cy="${y + dy}" r="${RAGGIO}" fill="${col(giorni[0])}"/>`).join('');
+  return c.map(([dx, dy]) => `<circle cx="${x + dx}" cy="${y + dy}" r="${RAGGIO + 2}" fill="var(--land)"/>`).join('') + riempi +
     c.map(([dx, dy], i) => `<circle cx="${x + dx}" cy="${y + dy}" r="${giorni[i].pass ? RAGGIO - 1.25 : RAGGIO}" fill="${giorni[i].pass ? 'var(--land)' : col(giorni[i])}" ${giorni[i].pass ? `stroke="${col(giorni[i])}" stroke-width="2.5"` : ''}/>` +
       (numeri ? `<text x="${x + dx}" y="${y + dy + 4.5}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${giorni[i].pass ? col(giorni[i]) : 'var(--tappa-num)'}">${giorni[i].g}</text>` : '')).join('');
 }
