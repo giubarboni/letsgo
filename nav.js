@@ -53,7 +53,7 @@ function formModale(titolo, righe, dato, salva, elimina, obbligatori = []) {
     catch (x) { err.textContent = x.message === 'Failed to fetch' ? 'Serve la rete per salvare' : x.message; b.forEach(y => y.disabled = false); ok.textContent = 'Salva'; }
   };
   f.onsubmit = e => { e.preventDefault(); vai(() => salva(Object.fromEntries(Object.entries(leggi).map(([k, g]) => [k, g()])))); };
-  if (elimina) { const del = el('button', 'btn-testo', 'Elimina'); del.type = 'button'; del.onclick = () => confirm('Eliminare dal foglio? Se vuoi solo tenerne traccia, usa lo stato Cancellato.') && vai(elimina); del.style.marginRight = 'auto'; az.prepend(del); }
+  if (elimina) { const del = el('button', 'btn-testo', 'Elimina'); del.type = 'button'; del.onclick = async () => { if (await conferma('Eliminare dal foglio?', 'Se vuoi solo tenerne traccia, usa lo stato Cancellato.')) vai(elimina); }; del.style.marginRight = 'auto'; az.prepend(del); }
   f.append(err, az); chiudi = modale(titolo, f);
 }
 
@@ -190,10 +190,21 @@ function modale(titolo, ...nodi) {
   const ov = el('div', 'dlg-ov'), box = el('div', 'dlg'), head = el('div', 'dlg-head'), corpo = el('div', 'dlg-corpo'), x = el('button', 'dlg-x');
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); x.type = 'button'; x.setAttribute('aria-label', 'Chiudi');
   x.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  const chiudi = () => { ov.remove(); removeEventListener('keydown', esc); }, esc = e => { if (e.key === 'Escape') chiudi(); };
+  const chiudi = () => { ov.remove(); removeEventListener('keydown', esc); chiudi.dopo?.(); }, esc = e => { if (e.key === 'Escape') chiudi(); };
   x.onclick = chiudi; ov.onclick = e => { if (e.target === ov) chiudi(); }; addEventListener('keydown', esc);
   head.append(el('h2', '', titolo), x); corpo.append(...nodi); box.append(head, corpo); ov.append(box); document.body.append(ov);
   return chiudi;
+}
+
+// Conferma nel nostro stile (al posto di confirm del browser): ritorna una promessa, true se si conferma. Esc, × e clic fuori valgono come Annulla.
+function conferma(titolo, testo, azione = 'Elimina') {
+  return new Promise(ris => {
+    const p = el('p', '', testo), az = el('div', 'azioni'), ok = el('button', 'btn primario pericolo', azione), ann = el('button', 'btn-testo', 'Annulla');
+    ok.type = ann.type = 'button'; az.append(ann, ok); p.style.marginBottom = '16px';
+    const chiudi = modale(titolo, p, az); let fatto = false;
+    const fine = v => { if (!fatto) { fatto = true; ris(v); } };
+    chiudi.dopo = () => fine(false); ann.onclick = () => chiudi(); ok.onclick = () => { fine(true); chiudi(); };
+  });
 }
 
 // Barra in alto con una icona per sezione, uguale su tutte le pagine.

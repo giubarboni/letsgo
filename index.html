@@ -333,9 +333,10 @@ const CESTINO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" str
 const PIU_ICONA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 const ibtn = (svg, nome, fn, cls = '') => { const b = el('button', 'ib ' + cls); b.type = 'button'; b.setAttribute('aria-label', nome); b.innerHTML = svg; b.onclick = fn; return b; };
 // "Elimina" un giorno: la data resta (è una formula del foglio), si svuota il resto. Se era una notte, compare l'errore.
-function eliminaGiorno(g) {
-  if (!confirm(GIORNO(g.data) + ': svuotare questo giorno?' + (g.notte ? ' Resterà una notte senza posto dove dormire.' : ''))) return;
-  scrivi('giorno', { data: g.data, svuota: true });
+async function eliminaGiorno(g) {
+  if (!await conferma('Svuotare il ' + GIORNO(g.data) + '?', 'Il giorno perde tappa e attività.' + (g.notte ? ' Resterà una notte senza posto dove dormire.' : ''), 'Svuota')) return;
+  try { sessionStorage.setItem('riapri', g.data); } catch {}
+  scrivi('giorno', { data: g.data, svuota: true }).catch(e => alert(e.message));
 }
 // Corpo di una tappa: un blocco per giorno, con modifica ed elimina in alto a destra. Lo usano la scheda sulla mappa e le righe dell'elenco
 function corpoTappa(t, box) {
