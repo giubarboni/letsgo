@@ -58,7 +58,7 @@ function biglietto(riga, d) {
     </div>
     <div class="t-stub"><div class="t-row">
       <div class="t-bag">${bag ? `${iconaSvg(ICONE.valigia[0])}${bagagli !== '' ? `<span>×${bagagli}</span>` : ''}${infoBagagli ? `<button type="button" aria-label="Bagagli ammessi">${iconaSvg(INFO)}</button>` : ''}` : ''}</div>
-      <span class="stato ${STATO[stato] || ''}">${stato}</span></div><div class="actions"></div></div>`;
+    </div><div class="actions"><span class="stato ${STATO[stato] || ''}">${stato}</span></div></div>`;
   if (infoBagagli) t.querySelector('.t-bag button').onclick = () => modale('Bagagli ammessi', (() => { const ul = el('ul'); infoBagagli.split('\n').forEach(x => ul.append(el('li', '', x))); return ul; })());
   const az = t.querySelector('.actions');
   if (linkCarta) bottoni(az, [["Carta d'imbarco", linkCarta]]);
