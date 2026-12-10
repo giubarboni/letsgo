@@ -102,9 +102,11 @@
   ol li[data-n]:hover .t { text-decoration: underline; }
   .modal { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgba(30, 22, 10, .45); }
   .modal[hidden] { display: none; }
-  .sheet { width: 100%; max-width: 560px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; padding: 16px 16px 28px; background: var(--bg); color: var(--ink); border-radius: 16px 16px 0 0; }
+  .sheet { width: 100%; max-width: 560px; max-height: 88vh; max-height: 88dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--ink); border-radius: 16px 16px 0 0; }
   @media (min-width: 700px) { .modal { align-items: center; } .sheet { border-radius: 16px; } }
-  .mhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+  .mhead { position: relative; z-index: 1; flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 16px 8px; background: var(--bg); }
+  .mhead::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 20px; background: linear-gradient(var(--bg), transparent); pointer-events: none; } /* il contenuto che scorre svanisce sotto il titolo */
+  .scorpo { overflow-y: auto; overscroll-behavior: contain; padding: 8px 16px 28px; }
   .sheet h2 { margin: 0; font-size: 20px; }
   .mmeta { color: var(--muted); font-size: 13px; }
   .mclose { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; font-size: 22px; line-height: 1; cursor: pointer; background: var(--line); color: var(--ink); }
@@ -429,10 +431,11 @@ function openTappa(n) {
   const head = el('div', 'mhead'), titles = el('div');
   titles.append(el('h2', '', t.nome));
   const x = el('button', 'mclose', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Chiudi'); x.onclick = closeTappa;
-  head.append(titles, x); sheet.append(head);
-  modal.hidden = false; sheet.scrollTop = 0;
+  const corpo = el('div', 'scorpo');
+  head.append(titles, x); sheet.append(head, corpo);
+  modal.hidden = false;
   // lo stesso posto visitato più volte (Marrakech) è un solo segnaposto: un passaggio dopo l'altro, separati da un divisore
-  const a = T.filter(u => u.slug === t.slug); a.forEach((u, i) => { if (i) sheet.append(el('hr', 'passaggio')); corpoTappa(u, sheet, u === a.at(-1)); });
+  const a = T.filter(u => u.slug === t.slug); a.forEach((u, i) => { if (i) corpo.append(el('hr', 'passaggio')); corpoTappa(u, corpo, u === a.at(-1)); });
 }
 
 // Segnaposto a grappolo: un pallino per notte (una tappa di passaggio ne ha uno), uniti come in un "merge shapes".
