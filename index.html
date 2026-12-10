@@ -365,7 +365,7 @@ async function eliminaGiorno(g) {
   scrivi('giorno', { data: g.data, svuota: true }).catch(e => avviso('Giorno non svuotato', e.message === 'Failed to fetch' ? 'Serve la rete per salvare' : e.message));
 }
 // Corpo di una tappa: un blocco per giorno, con modifica ed elimina in alto a destra. Lo usano la scheda sulla mappa e le righe dell'elenco
-function corpoTappa(t, box) {
+function corpoTappa(t, box, azioni = true) {
   const al = alloggiDi(t, alloggi(D).attivi), visti = new Set(), riapri = () => { try { sessionStorage.setItem('riapri', t.giorni[0].data); } catch {} };
   // timeline: un blocco per giorno e uno per notte (un alloggio di due notti compare due volte), in ordine di data; a pari data prima il giorno
   const voci = [...t.giorni.map(g => ({ d: g.data, k: 0, g })), ...t.date.map(d => ({ d, k: 1 }))].sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : x.k - y.k);
@@ -380,6 +380,7 @@ function corpoTappa(t, box) {
     box.append(b);
   }
   al.filter(v => !visti.has(v)).forEach(v => box.append(bloccoNotte(t, v.da, v, riapri))); // alloggi con notti fuori dalla tappa
+  if (!azioni) return; // un luogo visitato più volte: i bottoni stanno solo in fondo, sull'ultimo passaggio
   const az = el('div', 'bazioni');
   az.append(aggiungi('Aggiungi giorno', () => aggiungiGiorno(t)), aggiungi('Aggiungi notte', () => { riapri(); moduloAlloggio(D, null, { tappa: t.nome, arrivo: t.da, partenza: t.a }); }));
   box.append(az);
@@ -394,7 +395,7 @@ async function eliminaAlloggio(v, riapri) {
 function bloccoNotte(t, notte, v, riapri) {
   const nome = !v ? 'Aggiungi notte' : v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio';
   const esp = v && v.stato !== 'Da prenotare'; // da prenotare: niente da mostrare oltre al titolo, il blocco non si apre
-  const b = el(esp ? 'details' : 'div', 'blocco alloggio' + (v ? '' : ' vuoto')), h = el(esp ? 'summary' : 'div', 'bhead'), az = el('div', 'bacts');
+  const b = el(esp ? 'details' : 'div', 'blocco alloggio' + (esp ? '' : ' vuoto')), h = el(esp ? 'summary' : 'div', 'bhead'), az = el('div', 'bacts');
   az.append(v ? ibtn(MATITA, 'Modifica ' + nome, () => { riapri(); moduloAlloggio(D, v); })
     : ibtn(PIU_ICONA, 'Aggiungi notte del ' + GIORNO(notte), () => { riapri(); moduloAlloggio(D, null, { tappa: t.nome, arrivo: notte, partenza: PIU(notte) }); }));
   if (v) {
@@ -429,7 +430,7 @@ function openTappa(n) {
   head.append(titles, x); sheet.append(head);
   modal.hidden = false; sheet.scrollTop = 0;
   // lo stesso posto visitato più volte (Marrakech) è un solo segnaposto: un passaggio dopo l'altro, separati da un divisore
-  T.filter(u => u.slug === t.slug).forEach((u, i) => { if (i) sheet.append(el('hr', 'passaggio')); corpoTappa(u, sheet); });
+  const a = T.filter(u => u.slug === t.slug); a.forEach((u, i) => { if (i) sheet.append(el('hr', 'passaggio')); corpoTappa(u, sheet, u === a.at(-1)); });
 }
 
 // Segnaposto a grappolo: un pallino per notte (una tappa di passaggio ne ha uno), uniti come in un "merge shapes".
