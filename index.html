@@ -316,7 +316,6 @@ function corpoTappa(t, box) {
       }
       extra.append(strip);
     }
-    if (c?.desc) extra.append(el('p', 'mdesc', c.desc));
   };
   if (c) riempi(c); else automatico(t).then(a => { if (extra.isConnected) riempi(a); });
   box.append(el('div', 'mlabel', t.giorni.length > 1 ? 'Giorno per giorno' : 'Cosa facciamo'));
