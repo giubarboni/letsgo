@@ -77,9 +77,7 @@ function modulo(d, riga) {
 }
 let scelta = 'Tutti'; // tab scelta: resta quando la pagina si ridisegna
 pagina(d => {
-  const t = document.querySelector('.ptitle'), vecchio = t.querySelector('button'); // il bottone sta nel titolo, che resta quando la pagina si ridisegna
-  if (vecchio) vecchio.remove();
-  const nuovo = el('button', 'btn-testo', 'Aggiungi volo'); nuovo.type = 'button'; nuovo.onclick = () => modulo(d); t.classList.add('con-azione'); t.append(nuovo);
+  aggiungiNelTitolo(aggiungi('Aggiungi volo', () => modulo(d)));
   // Un biglietto per persona: tab di chip ("Tutti" + una per passeggero); le righe senza nome vanno sotto "Tutti"
   const per = {};
   for (const v of d.voli) (per[v[13] || 'Tutti'] ||= []).push(v);

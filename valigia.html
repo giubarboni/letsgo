@@ -23,7 +23,7 @@
   .ibtn.lbl { width: auto; gap: 6px; padding: 0 14px 0 10px; border-radius: 999px; grid-auto-flow: column; font: inherit; font-size: 14px; font-weight: 600; }
   .card { border: 0; }
   .list li button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  .card .agg { margin-top: 4px; }
+  .card .btn-testo { margin-top: 4px; }
   .campo { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card, var(--bg)); color: var(--ink); font: inherit; font-size: 16px; }
   .dlg .err { color: var(--ink); font-weight: 600; }
   .dlg .azioni { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -65,7 +65,7 @@ pagina(d => {
   for (const s of d.sezioni) {
     const card = el('section', 'card'), head = el('div', 'chead');
     head.append(el('h2', '', s.nome), ibtn('Copia ' + s.nome, () => testo(s)));
-    const ul = el('ul', 'list'), agg = el('button', 'btn agg', 'Aggiungi'); agg.type = 'button'; agg.onclick = () => voce(s);
+    const ul = el('ul', 'list'), agg = aggiungi('Aggiungi', () => voce(s));
     s.voci.forEach(v => { const li = el('li'), b = el('button', '', v.t); b.type = 'button'; b.onclick = () => voce(s, v); li.append(b); ul.append(li); });
     card.append(head, ul, agg); root.append(card);
   }

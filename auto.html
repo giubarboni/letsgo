@@ -33,7 +33,6 @@
   .price b { font-size: 26px; }
   .price span { color: var(--muted); font-size: 14px; }
   .price small { display: block; color: var(--muted); font-size: 13px; }
-  .aggiungi { margin-bottom: 16px; }
   .car-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 </style>
 </head>
@@ -79,7 +78,7 @@ function modulo(riga) {
   formModale(riga ? 'Modifica veicolo' : 'Aggiungi veicolo', righe, dato, nuovo => scrivi('auto', { vecchio, nuovo }), riga && (() => scrivi('auto', { vecchio, nuovo: null })), ['nome']);
 }
 pagina(d => {
-  const nuovo = el('button', 'btn aggiungi', 'Aggiungi veicolo'); nuovo.type = 'button'; nuovo.onclick = () => modulo(); root.append(nuovo);
+  aggiungiNelTitolo(aggiungi('Aggiungi veicolo', () => modulo()));
   const cars = el('div', 'cars'); d.auto.forEach((a, i) => cars.append(auto(a, i, d))); root.append(cars);
 });
 </script>

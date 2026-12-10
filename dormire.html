@@ -39,7 +39,6 @@
   .annullati summary { cursor: pointer; color: var(--muted); font-size: 14px; font-weight: 600; }
   .annullati .stays { margin-top: 12px; }
   .stay.annullato { opacity: .65; }
-  .aggiungi { margin-bottom: 16px; }
   .credits { margin-top: 32px; color: var(--muted); font-size: 12px; }
   .credits summary { cursor: pointer; }
   .credits p { margin: 6px 0 0; }
@@ -86,7 +85,7 @@ function stay(v, paese, c, d) {
 }
 pagina(async d => {
   const c = await contenuti().catch(() => ({})), A = d.alloggi?.length ? alloggi(d) : null, sg = A ? A.attivi : soggiorni(d), g = el('div', 'stays');
-  const nuovo = el('button', 'btn aggiungi', 'Aggiungi alloggio'); nuovo.type = 'button'; nuovo.onclick = () => modulo(d); if (A) root.append(nuovo);
+  if (A) aggiungiNelTitolo(aggiungi('Aggiungi alloggio', () => modulo(d)));
   sg.forEach(v => g.append(stay(v, d.viaggio.paese, c[v.slug], d))); root.append(g);
   // Badge accanto al titolo: alloggi con notti fuori dalla tappa
   document.querySelectorAll('.avviso').forEach(n => n.remove());

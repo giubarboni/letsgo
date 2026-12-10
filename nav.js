@@ -200,6 +200,9 @@ document.body.prepend(navbar);
 if (cur !== 'mappa') document.querySelector('.page').prepend(el('h1', 'ptitle', PAGES.find(p => p[0] === cur)[2]));
 
 const root = document.getElementById('root');
+// Bottone "+ Aggiungi …" (testo blu); nelPannello = nel titolo della pagina, a destra (si rimpiazza quando la pagina si ridisegna)
+const aggiungi = (label, click) => { const b = el('button', 'btn-testo'); b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'; b.append(label); b.onclick = click; return b; };
+const aggiungiNelTitolo = b => { const t = document.querySelector('.ptitle'); t.querySelector('.btn-testo')?.remove(); t.classList.add('con-azione'); t.append(b); };
 // Bottoni di una scheda: senza link (documento non ancora caricato) restano disattivati.
 const bottoni = (act, lista) => { for (const [l, u] of lista) {
   const b = u ? el('a', 'btn', l) : el('button', 'btn', l);

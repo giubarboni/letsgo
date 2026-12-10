@@ -25,7 +25,7 @@
   .voce b { white-space: nowrap; }
   .voce .btn { padding: 6px 10px; font-size: 13px; }
   .card .chead b { font-size: 17px; }
-  .aggiungi { margin-top: 8px; }
+  .card .btn-testo { margin-top: 8px; }
 </style>
 </head>
 <body data-page="budget">
@@ -66,7 +66,7 @@ pagina(d => {
     const r = el('div', 'voce'), b = el('button', 'btn', 'Modifica'); b.type = 'button'; b.onclick = () => modulo(s);
     r.innerHTML = `<span>${s[0]}<small>${s[2] || 'Da prenotare'}</small></span>`; const q = el('b', '', EURO(s[1])); r.append(q, b); c.append(r);
   }
-  const nuovo = el('button', 'btn aggiungi', 'Aggiungi spesa'); nuovo.type = 'button'; nuovo.onclick = () => modulo(); c.append(nuovo);
+  c.append(aggiungi('Aggiungi spesa', () => modulo()));
   root.append(c);
 });
 </script>
