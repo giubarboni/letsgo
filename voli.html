@@ -63,7 +63,6 @@ function biglietto(riga, d) {
   const az = t.querySelector('.actions');
   if (linkCarta) bottoni(az, [["Carta d'imbarco", linkCarta]]);
   az.append(caricaCarta(riga, linkCarta ? 'Sostituisci' : "Aggiungi carta d'imbarco"));
-  bottoni(az, [['Maggiori informazioni', linkInfo]]);
   const m = el('button', 'btn', 'Modifica'); m.type = 'button'; m.onclick = () => modulo(d, riga); t.querySelector('.actions').append(m);
   return t;
 }
