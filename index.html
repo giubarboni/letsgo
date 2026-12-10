@@ -338,7 +338,7 @@ function corpoTappa(t, box) {
   }
   al.filter(v => !messi.has(v)).forEach(v => box.append(bloccoAlloggio(t, v)));
   const az = el('div', 'bazioni');
-  az.append(aggiungi('Aggiungi giorno', () => aggiungiGiorno(t)), aggiungi('Aggiungi alloggio', () => { try { sessionStorage.setItem('riapri', t.giorni[0].data); } catch {} moduloAlloggio(D, null, { tappa: t.nome, arrivo: t.da, partenza: t.a }); }));
+  az.append(aggiungi('Aggiungi giorno', () => aggiungiGiorno(t)), aggiungi('Aggiungi notte', () => { try { sessionStorage.setItem('riapri', t.giorni[0].data); } catch {} moduloAlloggio(D, null, { tappa: t.nome, arrivo: t.da, partenza: t.a }); }));
   box.append(az);
 }
 // Blocco di un alloggio: nome, date, stato; modifica in alto a destra e link all'annuncio
