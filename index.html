@@ -63,6 +63,7 @@
   .blocco.alloggio .bmeta { color: color-mix(in srgb, var(--bg) 78%, var(--sabbia-scuro)); }
   .blocco.alloggio .ib { background: color-mix(in srgb, var(--bg) 16%, transparent); color: var(--bg); }
   .blocco.alloggio .ib:hover { background: color-mix(in srgb, var(--bg) 26%, transparent); }
+  hr.passaggio { border: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); margin: 20px 0; }
   .blocco.alloggio .ib.elimina { background: color-mix(in srgb, var(--errore) 30%, transparent); color: #ffb4a8; }
   .blocco.alloggio .ib.elimina:hover { background: color-mix(in srgb, var(--errore) 45%, transparent); }
   .bnotte { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -422,7 +423,8 @@ function openTappa(n) {
   const x = el('button', 'mclose', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Chiudi'); x.onclick = closeTappa;
   head.append(titles, x); sheet.append(head);
   modal.hidden = false; sheet.scrollTop = 0;
-  corpoTappa(t, sheet);
+  // lo stesso posto visitato più volte (Marrakech) è un solo segnaposto: un passaggio dopo l'altro, separati da un divisore
+  T.filter(u => u.slug === t.slug).forEach((u, i) => { if (i) sheet.append(el('hr', 'passaggio')); corpoTappa(u, sheet); });
 }
 
 // Segnaposto a grappolo: un pallino per notte (una tappa di passaggio ne ha uno), uniti come in un "merge shapes".
