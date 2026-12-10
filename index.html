@@ -53,11 +53,14 @@
   .ib.elimina { background: color-mix(in srgb, var(--errore) 14%, transparent); color: var(--errore); }
   .ib.elimina:hover { background: color-mix(in srgb, var(--errore) 24%, transparent); }
   .blocco .mtodo { margin: 4px 0 0; }
-  .blocco.alloggio { background: color-mix(in srgb, var(--ink) 6%, var(--bg)); }
+  .blocco.alloggio { background: var(--ink); color: var(--bg); }
+  .blocco.alloggio .bmeta { color: color-mix(in srgb, var(--bg) 78%, var(--ink)); }
+  .blocco.alloggio .ib { background: color-mix(in srgb, var(--bg) 16%, transparent); color: var(--bg); }
+  .blocco.alloggio .ib:hover { background: color-mix(in srgb, var(--bg) 26%, transparent); }
   .bdata svg { vertical-align: -2px; margin-right: 4px; }
   .blocco .btn-testo { text-decoration: none; }
   .bmeta { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
-  .blocco.alloggio .btn-testo { margin-top: 8px; }
+  .blocco.alloggio .btn-testo { margin-top: 8px; color: var(--bg); text-decoration: underline; text-underline-offset: 3px; }
   .bazioni { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; }
   .errore-box { margin: 0 0 16px; padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--errore) 14%, var(--bg)); color: var(--ink); font-size: 14px; }
   .errore-box b { color: var(--errore); }
