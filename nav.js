@@ -207,6 +207,12 @@ function conferma(titolo, testo, azione = 'Elimina') {
   });
 }
 
+// Avviso nel nostro stile (al posto di alert del browser).
+function avviso(titolo, testo) {
+  const p = el('p', '', testo), az = el('div', 'azioni'), ok = el('button', 'btn primario', 'Ok'); ok.type = 'button'; p.style.marginBottom = '16px'; az.append(ok);
+  const chiudi = modale(titolo, p, az); ok.onclick = () => chiudi();
+}
+
 // Barra in alto con una icona per sezione, uguale su tutte le pagine.
 const navbar = el('nav', 'navbar'); navbar.setAttribute('aria-label', 'Sezioni');
 const icona = id => {

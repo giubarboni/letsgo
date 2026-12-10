@@ -85,7 +85,7 @@ function caricaCarta(riga, label) {
       }
       const dati = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = ko; r.readAsDataURL(blob); });
       await scrivi('carta', { vecchio: { volo: riga[0], data: riga[1], numero: riga[4], passeggero: riga[13] }, file: { tipo: blob.type, dati } });
-    } catch (e) { alert('Carta d\'imbarco non caricata: ' + e.message); b.disabled = false; b.textContent = label; }
+    } catch (e) { avviso('Carta d’imbarco non caricata', e.message === 'Failed to fetch' ? 'Serve la rete per salvare' : e.message); b.disabled = false; b.textContent = label; }
   };
   const w = el('span'); w.style.display = 'contents'; w.append(b, inp); return w;
 }

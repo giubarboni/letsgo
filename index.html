@@ -337,7 +337,7 @@ const ibtn = (svg, nome, fn, cls = '') => { const b = el('button', 'ib ' + cls);
 async function eliminaGiorno(g) {
   if (!await conferma('Svuotare il ' + GIORNO(g.data) + '?', 'Il giorno perde tappa e attività.' + (g.notte ? ' Resterà una notte senza posto dove dormire.' : ''), 'Svuota')) return;
   try { sessionStorage.setItem('riapri', g.data); } catch {}
-  scrivi('giorno', { data: g.data, svuota: true }).catch(e => alert(e.message));
+  scrivi('giorno', { data: g.data, svuota: true }).catch(e => avviso('Giorno non svuotato', e.message === 'Failed to fetch' ? 'Serve la rete per salvare' : e.message));
 }
 // Corpo di una tappa: un blocco per giorno, con modifica ed elimina in alto a destra. Lo usano la scheda sulla mappa e le righe dell'elenco
 function corpoTappa(t, box) {
