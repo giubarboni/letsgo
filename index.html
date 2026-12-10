@@ -67,12 +67,15 @@
   .blocco.alloggio > summary::-webkit-details-marker { display: none; }
   .bchev { display: grid; place-items: center; width: 22px; height: 22px; margin: 0 14px 0 2px; color: var(--bg); transition: transform .15s; }
   .blocco.alloggio[open] .bchev { transform: rotate(180deg); }
-  .blocco.alloggio .corpo { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px 16px; padding: 12px 0 0; } /* dati su due colonne, foto e bottone a tutta larghezza */
-  .blocco.alloggio .corpo .dato { flex-direction: column; justify-content: flex-start; gap: 2px; padding: 0; font-size: 15px; }
-  .blocco.alloggio .corpo .dato span:first-child { font-size: 13px; }
+  .dett { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; } /* dati su due colonne, foto e bottone a tutta larghezza */
+  .dett .dato { flex-direction: column; justify-content: flex-start; gap: 2px; padding: 0; font-size: 15px; }
+  .dett .dato span:first-child { font-size: 13px; }
+  .dett .foto { grid-column: 1 / -1; grid-row: 1; margin: 0; }
+  .dett .btn { grid-column: 1 / -1; justify-self: start; margin-top: 2px; }
+  .blocco.alloggio .corpo { grid-template-columns: 1fr 1fr auto; padding: 12px 0 0; } /* nel blocco, largo, il bottone sta sulla riga dei dati */
+  .blocco.alloggio .corpo .btn { grid-column: 3; grid-row: 2; align-self: center; justify-self: end; margin: 0; background: var(--bg); color: var(--ink); }
   .blocco.alloggio .corpo .dato span:first-child { color: color-mix(in srgb, var(--bg) 78%, var(--ink)); }
-  .blocco.alloggio .corpo .foto { grid-column: 1 / -1; grid-row: 1; display: block; width: 100%; border-radius: 10px; margin: 0; }
-  .blocco.alloggio .corpo .btn { grid-column: 3; grid-row: 2; align-self: center; justify-self: end; background: var(--bg); color: var(--ink); }
+  .blocco.alloggio .corpo .foto { display: block; width: 100%; border-radius: 10px; }
   .bazioni { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; }
   .errore-box { margin: 0 0 16px; padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--errore) 14%, var(--bg)); color: var(--ink); font-size: 14px; }
   .errore-box b { color: var(--errore); }
@@ -499,6 +502,7 @@ function riga(cls, icona, titolo, meta, nota, riempi, n) {
   return d;
 }
 function corpoAlloggio(v, box) {
+  box.classList.add('dett');
   if (v.foto) { const i = new Image(); i.className = 'foto'; i.src = v.foto; i.alt = ''; i.loading = 'lazy'; box.append(i); }
   const dato = (k, x) => { if (x === '' || x == null) return; const r = el('div', 'dato'); r.append(el('span', '', k), el('span', '', x)); box.append(r); };
   dato('Date', INTERVALLO(v.da, v.a)); dato('Prezzo', typeof v.prezzo === 'number' ? EURO(v.prezzo) + (v.daPagare > 0 ? (v.pagato > 0 ? ' · da pagare ' + EURO(v.daPagare) : ' · da pagare') : ' · pagato') : v.prezzo); // prezzo e da pagare in un dato solo
