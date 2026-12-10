@@ -295,7 +295,6 @@ function modificaGiorno(g) {
 const NOTTI = n => n ? `${n} ${n === 1 ? 'notte' : 'notti'}` : '';
 // Corpo di una tappa (giorno per giorno): lo usano la scheda sulla mappa e le righe dell'elenco
 function corpoTappa(t, box) {
-  box.append(el('div', 'mlabel', t.giorni.length > 1 ? 'Giorno per giorno' : 'Cosa facciamo'));
   for (const g of t.giorni) {
     const h = el('div', 'mday'), b = el('button', 'btn', 'Modifica'); b.type = 'button'; b.onclick = () => modificaGiorno(g);
     h.append(el('span', '', GIORNO(g.data) + (g.notte ? '' : ' · ultimo giorno')), b); box.append(h);
