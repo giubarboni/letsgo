@@ -253,5 +253,5 @@ function moduloAlloggio(d, v, base = {}) {
   formModale(v ? 'Modifica alloggio' : base.tappa ? 'Aggiungi notte' : 'Aggiungi alloggio', righe, dato, nuovo => {
     if (nuovo.partenza <= nuovo.arrivo) throw new Error('La partenza deve essere dopo l’arrivo');
     return scrivi('alloggio', { vecchio, nuovo });
-  }, v && (() => scrivi('alloggio', { vecchio, nuovo: null })), ['tappa', 'arrivo', 'partenza']);
+  }, null, ['tappa', 'arrivo', 'partenza']); // niente Elimina qui: il cestino sta sul blocco
 }

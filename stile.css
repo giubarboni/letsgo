@@ -93,6 +93,8 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Gen
 
 /* sezione chiusa nei moduli ("Altri dettagli") */
 .modulo .altri { margin: 4px 0 12px; }
+.modulo .altri[open] { display: grid; gap: 16px; } /* i campi di "altri dettagli" non devono toccarsi */
+.modulo .altri[open] > summary { margin-bottom: -4px; }
 .modulo .altri summary { cursor: pointer; padding: 6px 0; color: var(--azione); font-weight: 500; list-style: none; }
 .modulo .altri summary::-webkit-details-marker { display: none; }
 .modulo .altri summary::before { content: '+ '; }
