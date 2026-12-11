@@ -484,7 +484,6 @@ function openTappa(sl) {
   sheet.replaceChildren();
   const head = el('div', 'mhead'), titles = el('div');
   titles.append(el('h2', '', nome));
-  if (!a.length) titles.append(el('div', 'bmeta', 'Di passaggio: qui non si dorme'));
   const x = el('button', 'mclose', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Chiudi'); x.onclick = closeTappa;
   const corpo = el('div', 'scorpo');
   head.append(titles, x); sheet.append(head, corpo);
