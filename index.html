@@ -428,7 +428,7 @@ function bloccoNotte(t, notte, v, riapri) {
     az.querySelectorAll('.ib').forEach(x => x.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); })); // matita e cestino non aprono/chiudono il blocco
   }
   const ic = el('span', 'bicon'); ic.innerHTML = BED.replace(/(width|height)="14"/g, '$1="22"');
-  const tx = el('div', 'btxt'); tx.append(el('span', 'bdata', nome), el('span', 'binline', [GIORNO(notte), v && v.stato].filter(Boolean).join(' · ')));
+  const tx = el('div', 'btxt'); tx.append(el('span', 'bdata', nome), el('span', 'binline', v ? v.stato : ''));
   const lft = el('div', 'bnotte'); lft.append(ic, tx);
   if (esp) { const c = el('span', 'bchev'); c.innerHTML = CHEVRON; h.dataset.chev = 1; h.append(lft, az, c); }
   if (!h.dataset.chev) h.append(lft, az);
