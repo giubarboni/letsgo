@@ -59,28 +59,20 @@
   .ib.elimina { background: color-mix(in srgb, var(--errore) 14%, transparent); color: var(--errore); }
   .ib.elimina:hover { background: color-mix(in srgb, var(--errore) 24%, transparent); }
   .blocco .mtodo { margin: 4px 0 0; }
-  .blocco.alloggio { background: var(--sabbia-scuro); color: var(--bg); }
-  .blocco.alloggio .bmeta { color: color-mix(in srgb, var(--bg) 78%, var(--sabbia-scuro)); }
-  .blocco.alloggio .ib { background: color-mix(in srgb, var(--bg) 16%, transparent); color: var(--bg); }
-  .blocco.alloggio .ib:hover { background: color-mix(in srgb, var(--bg) 26%, transparent); }
+  .blocco.alloggio { background: var(--sabbia); color: var(--ink); }
   hr.passaggio { border: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 9%, transparent); margin: 36px 0; }
-  .blocco.alloggio .ib.elimina { background: color-mix(in srgb, var(--errore) 30%, transparent); color: #ffb4a8; }
-  .blocco.alloggio .ib.elimina:hover { background: color-mix(in srgb, var(--errore) 45%, transparent); }
   .bnotte { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
   .blocco.alloggio .bacts { flex: none; }
   .blocco.alloggio .bhead { flex-wrap: wrap; column-gap: 20px; }
   .blocco.alloggio.vuoto { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent); }
-  .blocco.alloggio.vuoto .bicon { background: color-mix(in srgb, var(--ink) 8%, transparent); }
-  .blocco.alloggio.vuoto .binline { color: var(--muted); }
-  .blocco.alloggio.vuoto .ib { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
-  .bicon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--bg) 18%, transparent); }
+  .bicon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 10%, transparent); }
   .btxt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; }
-  .binline { font-size: 13px; color: color-mix(in srgb, var(--bg) 78%, var(--sabbia-scuro)); }
+  .binline { font-size: 13px; color: var(--muted); }
   .blocco .btn-testo { text-decoration: none; }
   .bmeta { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
   .blocco.alloggio > summary { list-style: none; cursor: pointer; }
   .blocco.alloggio > summary::-webkit-details-marker { display: none; }
-  .bchev { display: grid; place-items: center; height: 22px; flex: 0 0 100%; margin: 6px 0 -4px; color: var(--bg); transition: transform .15s; }
+  .bchev { display: grid; place-items: center; height: 22px; flex: 0 0 100%; margin: 6px 0 -4px; color: var(--ink); transition: transform .15s; }
   .blocco.alloggio[open] .bchev { transform: rotate(180deg); }
   .dett { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; } /* dati su due colonne, foto e bottone a tutta larghezza */
   .dett .dato { flex-direction: column; justify-content: flex-start; gap: 2px; padding: 0; font-size: 15px; }
@@ -89,7 +81,6 @@
   .dett .btn { grid-column: 1 / -1; justify-self: start; margin-top: 2px; }
   .blocco.alloggio .corpo { grid-template-columns: 1fr 1fr auto; padding: 12px 0 0; } /* nel blocco, largo, il bottone sta sulla riga dei dati */
   .blocco.alloggio .corpo .btn { grid-column: 3; grid-row: 2; align-self: center; justify-self: end; margin: 0; background: var(--bg); color: var(--ink); }
-  .blocco.alloggio .corpo .dato span:first-child { color: color-mix(in srgb, var(--bg) 78%, var(--sabbia-scuro)); }
   .blocco.alloggio .corpo .foto { display: block; width: 100%; border-radius: 10px; }
   .bazioni { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 28px; }
   .errore-box { margin: 0 0 16px; padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--errore) 14%, var(--bg)); color: var(--ink); font-size: 14px; }
