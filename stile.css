@@ -6,7 +6,7 @@
   --sea: #bdd5e3; --land: #eadfc6;
   --card: #f2ebdd; --card-ticket: #f0e9d7; /* come prima (terra 57% / 72% su sfondo), +2 punti di luminosità HSL */
   --tappa: #ee7c40; --tappa-num: var(--land); --tappa-nome: #995029; /* pallini delle tappe e numeri dentro */
-  --tappa-attiva: #e4d7bb; --notte-in-tappa: #cdbf9e; /* tappa aperta in sidebar */ --blocco-chiaro: #faf7f0; /* blocchi giorno dentro la tappa aperta */ --sabbia: #dfd3bb; /* fondo dei blocchi notte */ --sabbia-scuro: #54493a; /* numero del giorno nei blocchi */ --errore: #c4392b; /* tappa con una notte senza posto dove dormire */ --avviso: #f0c24b; /* giallo degli avvisi (alloggi di troppo) */
+  --tappa-attiva: #efe8d8; --notte-in-tappa: #e0d5bd; /* tappa aperta in sidebar */ --blocco-chiaro: #faf7f0; /* blocchi giorno dentro la tappa aperta */ --sabbia: #dfd3bb; /* fondo dei blocchi notte */ --sabbia-scuro: #54493a; /* numero del giorno nei blocchi */ --errore: #c4392b; /* tappa con una notte senza posto dove dormire */ --avviso: #f0c24b; /* giallo degli avvisi (alloggi di troppo) */
   --azione: #1a5fd0; /* bottoni di testo */ --ok: #78bd8a; --ok-testo: #1f5c33; /* testo dei tag verdi */ --posizione: #4285f4; /* azzurro del puntino di Google Maps */
   --land-africa: color-mix(in srgb, var(--land) 82%, #5a4a30); --route: #4a3d2a; --route-line: #746855; /* prima: route 70% su terra (#7a6e59), −2 punti di luminosità HSL */ --tag-bg: var(--route-line); --tag-ink: var(--land);
 }
