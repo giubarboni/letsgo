@@ -567,7 +567,7 @@ function riga(cls, icona, titolo, meta, nota, riempi, n) {
   if (nota) q.append(el('div', 'note', nota));
   const ch = el('span', 'chev'); ch.innerHTML = CHEVRON;
   s.append(ic, q, ch); d.append(s);
-  d.addEventListener('toggle', () => { if (d.open && !d.querySelector('.corpo')) { const b = el('div', 'corpo'); d.append(b); riempi(b); } });
+  d.addEventListener('toggle', () => { if (d.open) d.parentNode?.querySelectorAll(':scope > details.riga[open]').forEach(x => { if (x !== d) x.open = false; }); /* una sola riga aperta */ if (d.open && !d.querySelector('.corpo')) { const b = el('div', 'corpo'); d.append(b); riempi(b); } });
   return d;
 }
 function corpoAlloggio(v, box) {
