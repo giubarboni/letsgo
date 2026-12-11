@@ -429,7 +429,7 @@ async function eliminaAlloggio(v, riapri) {
 // Blocco di una notte: l'alloggio di quella notte (o "da scegliere"); modifica in alto a destra, link all'annuncio
 function bloccoNotte(t, notte, v, riapri) {
   const nome = !v ? 'Aggiungi notte' : v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio';
-  const esp = v && v.stato !== 'Da prenotare'; // da prenotare: niente da mostrare oltre al titolo, il blocco non si apre
+  const esp = !!v; // ogni alloggio si apre: foto e dati dipendono da cosa c'è nel foglio, lo stato dice a che punto è
   const b = el(esp ? 'details' : v ? 'div' : 'button', 'blocco alloggio' + (v ? '' : ' vuoto')), h = el(esp ? 'summary' : v ? 'div' : 'span', 'bhead'), az = el(v ? 'div' : 'span', 'bacts');
   if (!v) { // il segnaposto è un bottone intero: il + è solo un'icona
     b.type = 'button'; b.setAttribute('aria-label', 'Aggiungi notte del ' + GIORNO(notte)); b.onclick = () => { riapri(); moduloAlloggio(D, null, { tappa: t.nome, arrivo: notte, partenza: PIU(notte) }); };
