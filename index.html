@@ -574,7 +574,7 @@ function corpoAlloggio(v, box) {
   box.classList.add('dett');
   if (v.foto) { const i = new Image(); i.className = 'foto'; i.src = v.foto; i.alt = ''; i.loading = 'lazy'; box.append(i); }
   const dato = (k, x) => { if (x === '' || x == null) return; const r = el('div', 'dato'); r.append(el('span', '', k), el('span', '', x)); box.append(r); };
-  dato('Date', INTERVALLO(v.da, v.a)); dato('Prezzo', typeof v.prezzo === 'number' ? EURO(v.prezzo) + (v.daPagare > 0 ? (v.pagato > 0 ? ' · da pagare ' + EURO(v.daPagare) : ' · da pagare') : ' · pagato') : v.prezzo); // prezzo e da pagare in un dato solo
+  dato('Date', INTERVALLO(v.da, v.a)); dato('Prezzo', typeof v.prezzo === 'number' ? EURO(v.prezzo) + (v.stato === 'Da prenotare' ? '' : v.daPagare > 0 ? (v.pagato > 0 ? ' · da pagare ' + EURO(v.daPagare) : ' · da pagare') : ' · pagato') : v.prezzo); // prezzo e da pagare in un dato solo
   dato('Prenotato da', v.chi); dato('Cancellazione gratuita fino al', v.scadenza ? GIORNO(v.scadenza) : '');
   if (/^https:/.test(v.link || '')) {
     const a = el('a', 'btn', 'Apri su ' + (/airbnb/.test(v.link) ? 'Airbnb' : /booking/.test(v.link) ? 'Booking' : 'il sito')); a.href = v.link; a.target = '_blank'; a.rel = 'noopener'; box.append(a);
