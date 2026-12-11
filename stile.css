@@ -81,7 +81,8 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Gen
 /* Modulo in finestra (formModale) */
 .modulo { display: grid; gap: 10px; }
 .modulo label, .modulo .gruppo > span { display: grid; gap: 4px; color: var(--muted); font-size: 13px; }
-.modulo input:not([type=checkbox]), .modulo select, .modulo textarea { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card, var(--bg)); color: var(--ink); font: inherit; font-size: 16px; }
+.modulo input:not([type=checkbox]), .modulo select, .modulo textarea { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: var(--card, var(--bg)); color: var(--ink); font: inherit; font-size: 16px; }
+.modulo input:focus-visible, .modulo select:focus-visible, .modulo textarea:focus-visible { outline: 2px solid var(--azione); outline-offset: 1px; }
 .modulo .coppia { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .modulo .persone { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; }
 .modulo .casella { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 15px; }
