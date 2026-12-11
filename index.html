@@ -109,6 +109,8 @@
   .modal[hidden] { display: none; }
   .sheet { width: 100%; max-width: 560px; max-height: 88vh; max-height: 88dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--ink); border-radius: 16px 16px 0 0; }
   @media (min-width: 700px) { .modal { align-items: center; } .sheet { border-radius: 16px; } }
+  .sheet .blocco.giorno { background: transparent; transition: background .12s; } /* nella modale i giorni stanno sullo sfondo, senza riquadro */
+  .sheet .blocco.giorno:not(.mod):hover { background: color-mix(in srgb, var(--ink) 5%, transparent); } /* il hover mostra a quale giorno si riferisce il cestino */
   .mhead { position: relative; z-index: 1; flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 16px 8px; background: var(--bg); }
   .mhead::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 20px; background: linear-gradient(var(--bg), transparent); pointer-events: none; } /* il contenuto che scorre svanisce sotto il titolo */
   .scorpo { overflow-y: auto; overscroll-behavior: contain; padding: 8px 16px 28px; }
