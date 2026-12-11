@@ -349,7 +349,6 @@ modal.addEventListener('click', e => { if (e.target === modal) closeTappa(); });
 let T = [], D = null; // D: dati del foglio (servono per modificare una notte)
 const PIU = d => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + 1); return x.toISOString().slice(0, 10); };
 // Modifica di una notte (una riga di Programma): per spostarla su un'altra tappa si cambia la tappa; un nome nuovo crea una tappa nuova.
-const SI = 'Sì', NO = 'No, la notte è nella tappa dopo';
 // Giorno: attività e, se serve, "si dorme qui?" (no = la notte conta nella tappa seguente). Tappa e tappa nuova stanno in "Altri dettagli".
 // Alloggio, stato e prezzo si gestiscono dai blocchi notte.
 function modificaGiorno(g) {
@@ -451,10 +450,10 @@ function bloccoNotte(t, notte, v, riapri) {
 // Giorno nuovo in fondo alla tappa. Una notte c'è sempre, ma si può passare altrove ("Dormiamo a" = un'altra tappa: il giorno resta senza notte nella tappa).
 // Le date seguenti scalano di un giorno e il ritorno si sposta con loro (lo fa lo script).
 function aggiungiGiorno(t) {
-  const ultimo = t.giorni.at(-1).data, dopo = T[T.indexOf(t) + 1];
-  formModale('Aggiungi giorno a ' + t.nome, [['cosa', 'Cosa facciamo', 'textarea'], ['dorme', 'Dormiamo qui?', dopo ? [SI, NO] : [SI]]], { dorme: SI }, async v => {
+  const ultimo = t.giorni.at(-1).data;
+  formModale('Aggiungi giorno a ' + t.nome, [['cosa', 'Cosa facciamo', 'textarea']], {}, async v => {
     try { sessionStorage.setItem('riapri', ultimo); } catch {}
-    await scrivi('giorno', { dopo: ultimo, nuovo: { cosa: v.cosa, tappa: t.nome, dormiamo: v.dorme === SI ? '' : dopo.nome } });
+    await scrivi('giorno', { dopo: ultimo, nuovo: { cosa: v.cosa, tappa: t.nome, dormiamo: '' } }); // si dorme sempre nella tappa
   });
 }
 function openTappa(n) {
