@@ -392,6 +392,7 @@ function corpoTappa(t, box, azioni = true) {
 function testoGiorno(c, g) {
   c.replaceChildren(); c.parentNode?.classList.remove('mod');
   if (g.cosa) { const ul = el('ul', 'mtodo'); g.cosa.split('\n').forEach(r => ul.append(el('li', '', r))); c.append(ul); }
+  else c.append(aggiungi('Aggiungi attività', () => {})); // il clic risale al blocco, che apre la modifica
   if (!g.notte) c.append(el('div', 'bmeta', 'Ultimo giorno'));
 }
 // Modifica sul posto dell'elenco: una casella al posto dei punti, Salva/Annulla sotto (Esc annulla, Ctrl/Cmd+Invio salva). Niente ricarica: si aggiorna solo il blocco.
