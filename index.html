@@ -71,6 +71,11 @@
   .bnotte { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
   .blocco.alloggio .bacts { flex: none; }
   .blocco.alloggio .bhead { flex-wrap: wrap; column-gap: 20px; }
+  button.blocco.alloggio.vuoto { display: block; width: 100%; text-align: left; font: inherit; cursor: pointer; transition: background .12s; }
+  button.blocco.alloggio.vuoto:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  button.blocco.alloggio.vuoto:active { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+  button.blocco.alloggio.vuoto:focus-visible { outline: 2px solid var(--azione); outline-offset: 2px; }
+  .bplus { display: grid; place-items: center; width: 22px; height: 22px; margin: 0 7px 0 0; }
   .blocco.alloggio.vuoto { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent); }
   .bicon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 10%, transparent); }
   .btxt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; }
@@ -420,16 +425,18 @@ async function eliminaAlloggio(v, riapri) {
 function bloccoNotte(t, notte, v, riapri) {
   const nome = !v ? 'Aggiungi notte' : v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio';
   const esp = v && v.stato !== 'Da prenotare'; // da prenotare: niente da mostrare oltre al titolo, il blocco non si apre
-  const b = el(esp ? 'details' : 'div', 'blocco alloggio' + (v ? '' : ' vuoto')), h = el(esp ? 'summary' : 'div', 'bhead'), az = el('div', 'bacts');
-  az.append(v ? ibtn(MATITA, 'Modifica ' + nome, () => { riapri(); moduloAlloggio(D, v); })
-    : ibtn(PIU_ICONA, 'Aggiungi notte del ' + GIORNO(notte), () => { riapri(); moduloAlloggio(D, null, { tappa: t.nome, arrivo: notte, partenza: PIU(notte) }); }));
+  const b = el(esp ? 'details' : v ? 'div' : 'button', 'blocco alloggio' + (v ? '' : ' vuoto')), h = el(esp ? 'summary' : v ? 'div' : 'span', 'bhead'), az = el(v ? 'div' : 'span', 'bacts');
+  if (!v) { // il segnaposto è un bottone intero: il + è solo un'icona
+    b.type = 'button'; b.setAttribute('aria-label', 'Aggiungi notte del ' + GIORNO(notte)); b.onclick = () => { riapri(); moduloAlloggio(D, null, { tappa: t.nome, arrivo: notte, partenza: PIU(notte) }); };
+    az.className = 'bplus'; az.innerHTML = PIU_ICONA.replace(/(width|height)="18"/g, '$1="22"');
+  } else az.append(ibtn(MATITA, 'Modifica ' + nome, () => { riapri(); moduloAlloggio(D, v); }));
   if (v) {
     az.append(ibtn(CESTINO, 'Elimina ' + nome, () => eliminaAlloggio(v, riapri), 'elimina'));
     az.querySelectorAll('.ib').forEach(x => x.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); })); // matita e cestino non aprono/chiudono il blocco
   }
   const ic = el('span', 'bicon'); ic.innerHTML = BED.replace(/(width|height)="14"/g, '$1="22"');
-  const tx = el('div', 'btxt'); tx.append(el('span', 'bdata', nome), el('span', 'binline', v ? v.stato : ''));
-  const lft = el('div', 'bnotte'); lft.append(ic, tx);
+  const tx = el(v ? 'div' : 'span', 'btxt'); tx.append(el('span', 'bdata', nome), el('span', 'binline', v ? v.stato : ''));
+  const lft = el(v ? 'div' : 'span', 'bnotte'); lft.append(ic, tx);
   if (esp) { const c = el('span', 'bchev'); c.innerHTML = CHEVRON; h.dataset.chev = 1; h.append(lft, az, c); }
   if (!h.dataset.chev) h.append(lft, az);
   b.append(h);
