@@ -129,7 +129,7 @@
   .riga .t { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; line-height: 1.25; } /* titolo su una riga */
   .riga .head { display: block; }
   .riga .meta { display: block; font-size: 13px; }
-  .riga .corpo { padding: 0 0 14px 44px; }
+  .riga .corpo { padding: 0 0 14px; }
   .letto { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
   .dato { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 14px; }
   .dato span:first-child { color: var(--muted); }
@@ -546,8 +546,7 @@ function corpoAlloggio(v, box) {
   }
 }
 function elenco() {
-  const lista = document.getElementById('list'), usati = new Set();
-  const al = alloggi(D).attivi.filter(v => v.link); // senza un link di riferimento un alloggio non compare (da prenotare o annunci tenuti d'occhio sì, se hanno il link)
+  const lista = document.getElementById('list');
   lista.replaceChildren();
   const vuote = T.vuoti.filter(v => v.notte);
   if (vuote.length) {
@@ -560,11 +559,6 @@ function elenco() {
     const gi = GIORNI_TAPPE([t]), [ex, ey] = estensione(gi.length), icona = `<svg viewBox="${-ex} ${-ey} ${2 * ex} ${2 * ey}">${pallini(gi, 0, 0, gi.length === 1)}</svg>`;
     const r = riga('tappa', icona, t.nome, [INTERVALLO(t.da, t.a), NOTTI(t.notti), t.guida === '' ? '' : 'guida ' + ORE(t.guida)].filter(Boolean).join(' · '), '', b => corpoTappa(t, b), t.n);
     lista.append(r);
-    // gli alloggi di questa tappa: se il nome ricorre più volte (Marrakech) vanno alla tappa che contiene la loro prima notte
-    for (const v of alloggiDi(t, al)) if (!usati.has(v)) {
-      usati.add(v);
-      lista.append(riga('alloggio', `<span class="letto">${BED}</span>`, v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio', [INTERVALLO(v.da, v.a), NOTTI(v.notti), v.stato].join(' · '), '', b => corpoAlloggio(v, b)));
-    }
   }
 }
 
