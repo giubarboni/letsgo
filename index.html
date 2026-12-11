@@ -428,11 +428,13 @@ async function eliminaAlloggio(v, riapri) {
 }
 // Blocco di una notte: l'alloggio di quella notte (o "da scegliere"); modifica in alto a destra, link all'annuncio
 function bloccoNotte(t, notte, v, riapri) {
+  const ex = v; // riga del foglio, anche se vuota
+  if (v && v.stato === 'Da prenotare' && !v.foto && !v.link && !v.prezzo && !v.chi && !v.scadenza && !(v.struttura && v.struttura !== v.tappa)) v = null; // "da prenotare" senza nessun dato = come una notte da aggiungere
   const nome = !v ? 'Aggiungi notte' : v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio';
   const esp = !!v; // ogni alloggio si apre: foto e dati dipendono da cosa c'è nel foglio, lo stato dice a che punto è
   const b = el(esp ? 'details' : v ? 'div' : 'button', 'blocco alloggio' + (v ? '' : ' vuoto')), h = el(esp ? 'summary' : v ? 'div' : 'span', 'bhead'), az = el(v ? 'div' : 'span', 'bacts');
   if (!v) { // il segnaposto è un bottone intero: il + è solo un'icona
-    b.type = 'button'; b.setAttribute('aria-label', 'Aggiungi notte del ' + GIORNO(notte)); b.onclick = () => { riapri(); moduloAlloggio(D, null, { tappa: t.nome, arrivo: notte, partenza: PIU(notte) }); };
+    b.type = 'button'; b.setAttribute('aria-label', 'Aggiungi notte del ' + GIORNO(notte)); b.onclick = () => { riapri(); ex ? moduloAlloggio(D, ex) : moduloAlloggio(D, null, { tappa: t.nome, arrivo: notte, partenza: PIU(notte) }); }; // se la riga esiste già la si modifica, senza duplicarla
     az.className = 'bplus'; az.innerHTML = PIU_ICONA.replace(/(width|height)="18"/g, '$1="22"');
   } else az.append(ibtn(MATITA, 'Modifica ' + nome, () => { riapri(); moduloAlloggio(D, v); }));
   if (v) {
