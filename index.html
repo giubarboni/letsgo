@@ -405,7 +405,7 @@ function modificaInline(g, c) {
     try { const cosa = ta.value.trim(); await scrivi('giorno', { data: g.data, dati: { cosa } }); r[4] = g.cosa = cosa; testoGiorno(c, g); }
     catch (x) { senzaRicarica = false; err.textContent = x.message === 'Failed to fetch' ? 'Serve la rete per salvare' : x.message; ok.disabled = no.disabled = false; ok.textContent = 'Salva'; }
   };
-  ta.oninput = adatta; no.onclick = () => testoGiorno(c, g); ok.onclick = salva;
+  ta.oninput = adatta; no.onclick = e => { e?.stopPropagation(); testoGiorno(c, g); }; ok.onclick = e => { e.stopPropagation(); salva(); }; // il clic non deve risalire al blocco, che riaprirebbe la modifica
   ta.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); no.click(); } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) salva(); };
   az.append(no, ok); c.replaceChildren(ta, err, az); c.parentNode.classList.add('mod'); adatta(); ta.focus();
 }
