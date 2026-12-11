@@ -74,6 +74,8 @@
   .blocco.alloggio > summary::-webkit-details-marker { display: none; }
   .bchev { display: grid; place-items: center; height: 22px; flex: 0 0 100%; margin: 6px 0 -4px; color: var(--ink); transition: transform .15s; }
   .blocco.alloggio[open] .bchev { transform: rotate(180deg); }
+  .blocco.alloggio[open] > summary .bchev { display: none; } /* aperto, la freccia sta in fondo, sotto foto e dati */
+  .bchev.fine { margin: 16px 0 -4px; cursor: pointer; }
   .dett { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; } /* dati su due colonne, foto e bottone a tutta larghezza */
   .dett .dato { flex-direction: column; justify-content: flex-start; gap: 2px; padding: 0; font-size: 15px; }
   .dett .dato span:first-child { font-size: 13px; }
@@ -404,7 +406,7 @@ function bloccoNotte(t, notte, v, riapri) {
   if (!h.dataset.chev) h.append(lft, az);
   b.append(h);
   // come in sidebar: aprendo si vedono foto, date, prezzo, pagamenti, chi ha prenotato, cancellazione e il link all'annuncio
-  if (esp) b.addEventListener('toggle', () => { if (b.open && !b.querySelector('.corpo')) { const c = el('div', 'corpo'); b.append(c); corpoAlloggio(v, c); } });
+  if (esp) b.addEventListener('toggle', () => { if (b.open && !b.querySelector('.corpo')) { const c = el('div', 'corpo'), f = el('span', 'bchev fine'); f.innerHTML = CHEVRON; f.onclick = () => { b.open = false; }; b.append(c, f); corpoAlloggio(v, c); } });
   return b;
 }
 // Giorno nuovo in fondo alla tappa. Una notte c'è sempre, ma si può passare altrove ("Dormiamo a" = un'altra tappa: il giorno resta senza notte nella tappa).
