@@ -418,6 +418,11 @@ function modificaInline(g, c) {
   };
   ta.oninput = adatta; no.onclick = e => { e?.stopPropagation(); testoGiorno(c, g); }; ok.onclick = e => { e.stopPropagation(); salva(); }; // il clic non deve risalire al blocco, che riaprirebbe la modifica
   ta.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); no.click(); } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) salva(); };
+  const fuori = e => { // un tocco fuori dal blocco = Annulla (non mentre sta salvando)
+    if (!ta.isConnected) return document.removeEventListener('pointerdown', fuori, true);
+    if (!c.parentNode.contains(e.target) && !ok.disabled) { document.removeEventListener('pointerdown', fuori, true); testoGiorno(c, g); }
+  };
+  document.addEventListener('pointerdown', fuori, true);
   az.append(no, ok); c.replaceChildren(ta, err, az); c.parentNode.classList.add('mod'); adatta(); ta.focus();
 }
 // Elimina l'alloggio (tutte le sue notti) dal foglio, con conferma
