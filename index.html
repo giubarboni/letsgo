@@ -376,9 +376,9 @@ function corpoTappa(t, box, azioni = true) {
   for (const x of voci) {
     if (x.k) { const vs = al.filter(v => v.date.includes(x.d)); vs.forEach(v => { visti.add(v); box.append(bloccoNotte(t, x.d, v, riapri)); }); if (!vs.length) box.append(bloccoNotte(t, x.d, null, riapri)); continue; }
     const g = x.g, b = el('div', 'blocco giorno'), n = el('div', 'bnum'), c = el('div', 'bcosa'), az = el('div', 'bacts');
-    az.append(ibtn(MATITA, 'Modifica ' + GIORNO(g.data), () => modificaInline(g, c)), ibtn(CESTINO, 'Elimina ' + GIORNO(g.data), () => eliminaGiorno(g), 'elimina'));
+    az.append(ibtn(CESTINO, 'Elimina ' + GIORNO(g.data), () => eliminaGiorno(g), 'elimina'));
     n.append(el('b', '', String(+g.data.slice(8))), el('span', '', GIORNO(g.data).replace(/^\d+\s*/, '')));
-    testoGiorno(c, g); c.onclick = e => { if (!c.querySelector('textarea') && !e.target.closest('a')) modificaInline(g, c); }; // si modifica toccando l'elenco o la matita
+    testoGiorno(c, g); c.onclick = e => { if (!c.querySelector('textarea') && !e.target.closest('a')) modificaInline(g, c); }; // si modifica toccando l'elenco
     b.append(n, c, az);
     box.append(b);
   }
