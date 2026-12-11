@@ -592,7 +592,7 @@ function elenco() {
   }
   for (const t of T) {
     const gi = GIORNI_TAPPE([t]), [ex, ey] = estensione(gi.length), icona = `<svg viewBox="${-ex} ${-ey} ${2 * ex} ${2 * ey}">${pallini(gi, 0, 0, gi.length === 1)}</svg>`;
-    const r = riga('tappa', icona, t.nome, [INTERVALLO(t.da, t.a), NOTTI(t.notti), t.guida === '' ? '' : 'guida ' + ORE(t.guida)].filter(Boolean).join(' · '), '', b => corpoTappa(t, b), t.n);
+    const r = riga('tappa', icona, t.nome, [INTERVALLO(t.da, t.a), NOTTI(t.notti)].filter(Boolean).join(' · '), '', b => corpoTappa(t, b), t.n);
     lista.append(r);
   }
 }
