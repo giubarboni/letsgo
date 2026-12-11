@@ -53,6 +53,13 @@
   .bnum span { font-size: 13px; font-weight: 600; }
   .bcosa { min-width: 0; padding-top: 4px; }
   .bcosa .mtodo { margin: 0; }
+  .bcosa { cursor: text; }
+  .blocco.giorno.mod .bacts { display: none; } /* mentre si scrive la casella prende tutta la larghezza */
+  .blocco.giorno.mod .bcosa { grid-column: 2 / -1; }
+  .bcosa textarea.inline { display: block; width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.45; resize: none; }
+  .bcosa .err { margin: 6px 0 0; font-size: 13px; font-weight: 600; }
+  .bcosa .inline-az { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+  .bcosa .inline-az .btn { padding: 8px 12px; }
   .bacts { display: flex; align-items: center; gap: 8px; }
   .ib { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); cursor: pointer; }
   .ib:hover { background: color-mix(in srgb, var(--ink) 18%, transparent); }
@@ -369,10 +376,9 @@ function corpoTappa(t, box, azioni = true) {
   for (const x of voci) {
     if (x.k) { const vs = al.filter(v => v.date.includes(x.d)); vs.forEach(v => { visti.add(v); box.append(bloccoNotte(t, x.d, v, riapri)); }); if (!vs.length) box.append(bloccoNotte(t, x.d, null, riapri)); continue; }
     const g = x.g, b = el('div', 'blocco giorno'), n = el('div', 'bnum'), c = el('div', 'bcosa'), az = el('div', 'bacts');
-    az.append(ibtn(MATITA, 'Modifica ' + GIORNO(g.data), () => modificaGiorno(g)), ibtn(CESTINO, 'Elimina ' + GIORNO(g.data), () => eliminaGiorno(g), 'elimina'));
+    az.append(ibtn(MATITA, 'Modifica ' + GIORNO(g.data), () => modificaInline(g, c)), ibtn(CESTINO, 'Elimina ' + GIORNO(g.data), () => eliminaGiorno(g), 'elimina'));
     n.append(el('b', '', String(+g.data.slice(8))), el('span', '', GIORNO(g.data).replace(/^\d+\s*/, '')));
-    if (g.cosa) { const ul = el('ul', 'mtodo'); g.cosa.split('\n').forEach(r => ul.append(el('li', '', r))); c.append(ul); }
-    if (!g.notte) c.append(el('div', 'bmeta', 'Ultimo giorno'));
+    testoGiorno(c, g); c.onclick = e => { if (!c.querySelector('textarea') && !e.target.closest('a')) modificaInline(g, c); }; // si modifica toccando l'elenco o la matita
     b.append(n, c, az);
     box.append(b);
   }
@@ -381,6 +387,27 @@ function corpoTappa(t, box, azioni = true) {
   const az = el('div', 'bazioni');
   az.append(aggiungi('Aggiungi giorno', () => aggiungiGiorno(t)), aggiungi('Aggiungi notte', () => { riapri(); moduloAlloggio(D, null, { tappa: t.nome, arrivo: t.da, partenza: t.a }); }));
   box.append(az);
+}
+// Elenco puntato di un giorno (una riga = un punto)
+function testoGiorno(c, g) {
+  c.replaceChildren(); c.parentNode?.classList.remove('mod');
+  if (g.cosa) { const ul = el('ul', 'mtodo'); g.cosa.split('\n').forEach(r => ul.append(el('li', '', r))); c.append(ul); }
+  if (!g.notte) c.append(el('div', 'bmeta', 'Ultimo giorno'));
+}
+// Modifica sul posto dell'elenco: una casella al posto dei punti, Salva/Annulla sotto (Esc annulla, Ctrl/Cmd+Invio salva). Niente ricarica: si aggiorna solo il blocco.
+let senzaRicarica = false;
+function modificaInline(g, c) {
+  const r = D.giorni.find(x => x[0] === g.data), ta = el('textarea', 'inline'), err = el('p', 'err'), az = el('div', 'inline-az'), ok = el('button', 'btn primario', 'Salva'), no = el('button', 'btn', 'Annulla');
+  ok.type = no.type = 'button'; ta.value = r[4] || ''; ta.placeholder = 'Una riga = un punto'; ta.setAttribute('aria-label', 'Cosa facciamo il ' + GIORNO(g.data));
+  const adatta = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
+  const salva = async () => {
+    ok.disabled = no.disabled = true; ok.textContent = 'Salvo…'; err.textContent = ''; senzaRicarica = true;
+    try { const cosa = ta.value.trim(); await scrivi('giorno', { data: g.data, dati: { cosa } }); r[4] = g.cosa = cosa; testoGiorno(c, g); }
+    catch (x) { senzaRicarica = false; err.textContent = x.message === 'Failed to fetch' ? 'Serve la rete per salvare' : x.message; ok.disabled = no.disabled = false; ok.textContent = 'Salva'; }
+  };
+  ta.oninput = adatta; no.onclick = () => testoGiorno(c, g); ok.onclick = salva;
+  ta.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); no.click(); } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) salva(); };
+  az.append(no, ok); c.replaceChildren(ta, err, az); c.parentNode.classList.add('mod'); adatta(); ta.focus();
 }
 // Elimina l'alloggio (tutte le sue notti) dal foglio, con conferma
 async function eliminaAlloggio(v, riapri) {
@@ -557,6 +584,7 @@ function elenco() {
 
 // Avvio: dati del foglio + descrizioni; poi lista, mappa e posizione salvata.
 addEventListener('viaggio', () => { // il foglio è cambiato: la mappa riparte (posizione e pannello restano), al massimo una volta al minuto
+  if (senzaRicarica) { senzaRicarica = false; return; } // modifica sul posto: il blocco si aggiorna da solo
   try { if (Date.now() - sessionStorage.getItem('ricarica') < 60000) return; sessionStorage.setItem('ricarica', Date.now()); } catch { return; }
   location.reload();
 });
