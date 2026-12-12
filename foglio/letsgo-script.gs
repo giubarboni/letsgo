@@ -25,14 +25,14 @@ function GUIDA(da, a) {
   return ore;
 }
 
-// Cosa legge il sito (nient'altro): Viaggio B2:B6, Programma A:I, Voli A:N, Auto A:P, Valigia A, Alloggi A:M, Spese A:C.
+// Cosa legge il sito (nient'altro): Viaggio B2:B6, Programma A:J, Voli A:N, Auto A:P, Valigia A, Alloggi A:M, Spese A:C.
 function doGet() {
   const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
   const leggi = (scheda, colonne) => ss.getSheetByName(scheda).getRange(1, 1, ss.getSheetByName(scheda).getLastRow(), colonne).getValues().slice(1);
   const val = v => v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : v;
   const righe = (scheda, colonne) => leggi(scheda, colonne).filter(r => r.some(c => c !== '')).map(r => r.map(val));
   const viaggio = ss.getSheetByName('Viaggio').getRange('B2:B6').getValues().map(r => val(r[0]));
-  const giorni = righe('Programma', 9).filter(r => r[0] !== '');
+  const giorni = righe('Programma', 10).filter(r => r[0] !== '');
   const paese = viaggio[3];
   const coordinate = {};
   giorni.forEach(g => { if (g[1] && !(g[1] in coordinate)) coordinate[g[1]] = COORD(g[1] + ', ' + paese); });
@@ -51,7 +51,7 @@ function doGet() {
 // Schede: Alloggi, Valigia, Voli (un volo per riga e per passeggero) e Auto. Programma: azione "giorno" (una notte = una riga, si ritrova per data). Alloggi: azione "alloggio" con vecchio (riga com'era, null se nuova) e nuovo (riga come deve diventare, null per eliminare).
 const CARTE = '1g4AyFLnf59Fs9Qtr6UAlALL4DzNMAF3z'; // cartella Drive delle carte d'imbarco (condivisa solo con chi viaggia)
 const COL_VOLI = ['volo', 'data', 'da', 'a', 'numero', 'oraP', 'oraA', 'stato', 'prezzo', 'linkCarta', 'linkInfo', 'bagagli', 'infoBagagli', 'passeggero'];
-const COL_GIORNO = { tappa: 2, tipo: 3, cosa: 5, dormiamo: 6, stato: 7, link: 8, prezzo: 9 }; // numero di colonna di Programma; Data (A) e Guida (D) sono formule e non si toccano
+const COL_GIORNO = { tappa: 2, tipo: 3, cosa: 5, dormiamo: 6, stato: 7, link: 8, prezzo: 9, solo: 10 }; // numero di colonna di Programma; Data (A) e Guida (D) sono formule e non si toccano. J (solo) = "Giorno solo a": un giorno di confine tolto da una delle due tappe
 const COL_AUTO = ['nome', 'modello', 'totale', 'stato', 'link', 'ritiro', 'riconsegna', null, null, null, 'posti', 'bagagli', 'cambio', 'clima', 'franchigia', 'cauzione']; // null = formule (giorni, prezzo al giorno, a persona)
 const COL_ALLOGGI = ['tappa', 'struttura', 'link', 'arrivo', 'partenza', null, 'stato', 'prezzo', 'pagato', null, 'chi', 'scadenza']; // la colonna M (Foto) si riempie da sola dal link // null = formule del foglio, non si toccano
 

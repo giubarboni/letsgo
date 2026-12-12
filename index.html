@@ -71,10 +71,15 @@
   .bnotte { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
   .blocco.alloggio .bacts { flex: none; }
   .blocco.alloggio .bhead { flex-wrap: wrap; column-gap: 20px; }
-  button.blocco.alloggio.vuoto { display: block; width: 100%; border: 0; text-align: left; font: inherit; cursor: pointer; transition: background .12s; }
-  button.blocco.alloggio.vuoto:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
-  button.blocco.alloggio.vuoto:active { background: color-mix(in srgb, var(--ink) 12%, transparent); }
-  button.blocco.alloggio.vuoto:focus-visible { outline: 2px solid var(--azione); outline-offset: 2px; }
+  .blocco.alloggio.vuoto { position: relative; transition: background .12s; } /* segnaposto: tutto il blocco è il bottone (::after lo copre), il cestino gli sta sopra */
+  .bvuoto { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .bvuoto::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  .bvuoto:focus-visible { outline: none; }
+  .bvuoto .bplus { margin-left: auto; }
+  .blocco.vuoto .ib { position: relative; z-index: 1; }
+  .blocco.alloggio.vuoto:has(.bvuoto:hover) { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .blocco.alloggio.vuoto:has(.bvuoto:active) { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+  .blocco.alloggio.vuoto:has(.bvuoto:focus-visible) { outline: 2px solid var(--azione); outline-offset: 2px; }
   .bplus { display: grid; place-items: center; width: 22px; height: 22px; margin: 0 7px 0 0; }
   .blocco.alloggio.vuoto { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent); }
   .bicon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 10%, transparent); }
@@ -96,7 +101,6 @@
   .blocco.alloggio .corpo { grid-template-columns: 1fr 1fr auto; padding: 12px 0 0; } /* nel blocco, largo, il bottone sta sulla riga dei dati */
   .blocco.alloggio .corpo .btn { grid-column: 3; grid-row: 2; align-self: center; justify-self: end; margin: 0; background: var(--bg); color: var(--ink); }
   .blocco.alloggio .corpo .foto { display: block; width: 100%; border-radius: 10px; }
-  .bazioni { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 28px; }
   .errore-box { margin: 0 0 16px; padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--errore) 14%, var(--bg)); color: var(--ink); font-size: 14px; }
   .errore-box b { color: var(--errore); }
   .errore-box .btn-testo { margin: 8px 16px 0 0; }
@@ -147,7 +151,6 @@
   .riga .head { display: block; }
   .riga .meta { display: block; font-size: 13px; }
   .riga .corpo { padding: 0 0 12px; }
-  .riga .bazioni { padding-bottom: 20px; } /* in sidebar i bottoni non stanno sul bordo della tappa */
   .letto { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
   .dato { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 14px; }
   .dato span:first-child { color: var(--muted); }
@@ -357,66 +360,92 @@ modal.addEventListener('click', e => { if (e.target === modal) closeTappa(); });
 
 let T = [], S = [], D = null; // T: tappe della mappa (anche i passaggi); S: soste (notti di fila nello stesso posto), per elenco e schede; D: dati del foglio
 const PIU = d => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + 1); return x.toISOString().slice(0, 10); };
-// gli alloggi di una tappa: se il nome ricorre più volte (Marrakech) vanno alla tappa che contiene la loro prima notte
-const alloggiDi = (t, al) => al.filter(v => v.slug === t.slug && (t.date.includes(v.date[0]) || !S.some(u => u.slug === t.slug && u.date.includes(v.date[0])) && t === S.find(u => u.slug === t.slug))); // un alloggio fuori dalle notti va al primo passaggio
+// gli alloggi di una tappa: quelli del posto, ognuno sotto le sue notti; un alloggio senza più notti nella tappa sta solo in Dormire (fuori tappa)
+const alloggiDi = (t, al) => al.filter(v => v.slug === t.slug);
 const NOTTI = n => n ? `${n} ${n === 1 ? 'notte' : 'notti'}` : '';
 // Corpo di una tappa (giorno per giorno): lo usano la scheda sulla mappa e le righe dell'elenco
 const CHEVRON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'; // freccia di blocchi e righe espandibili
 const MATITA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
 const CESTINO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
 const PIU_ICONA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>';
+const CALENDARIO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V8h16v13z"/></svg>';
 const ibtn = (svg, nome, fn, cls = '') => { const b = el('button', 'ib ' + cls); b.type = 'button'; b.setAttribute('aria-label', nome); b.innerHTML = svg; b.onclick = fn; return b; };
-// Corpo di una tappa: un blocco per giorno, con modifica ed elimina in alto a destra. Lo usano la scheda sulla mappa e le righe dell'elenco
-function corpoTappa(t, box, azioni = true, tutte = [t]) {
-  const al = alloggiDi(t, alloggi(D).attivi), visti = new Set(), riapri = () => { try { sessionStorage.setItem('riapri', t.date[0]); } catch {} };
-  // timeline: un blocco per giorno (dall'arrivo alla partenza) e uno per notte (un alloggio di due notti compare due volte); a pari data prima il giorno
-  const voci = [...t.giorni.map(g => ({ d: g.data, k: 0, g })), ...t.date.map(d => ({ d, k: 1 }))].sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : x.k - y.k);
+const DEL = x => (/^(8|11) /.test(GIORNO(x)) ? 'dell’' : 'del ') + GIORNO(x); // "del 7 gen", "dell’8 gen"
+const errore = tit => e => avviso(tit, e.message === 'Failed to fetch' ? 'Serve la rete per salvare' : e.message);
+// Corpo di una sosta: giorni e notti alternati. Ai bordi un segnaposto: "Aggiungi notte" se il bordo è un giorno, "Aggiungi giorno" se è una notte (giorno tolto).
+// Cestino: su prima e ultima notte la toglie (passa alla tappa vicina); su un giorno di confine lo toglie da qui (resta nella vicina), sugli altri svuota le attività.
+function corpoTappa(t, box) {
+  const al = alloggiDi(t, alloggi(D).attivi), riapri = () => { try { sessionStorage.setItem('riapri', t.date[0]); } catch {} };
+  const chi = x => S.find(s => s.date.includes(x)), prima = S.find(s => s.a === t.da), dopo = S.find(s => s.da === t.a); // soste vicine (stesso giorno di confine)
+  const torna = x => t.date.find(y => y !== x) || x; // dopo lo spostamento si riapre questa tappa (o, se non ha più notti, quella che l'ha presa)
+  const voci = [...t.giorni.map(g => ({ d: g.data, k: 0, g })), ...t.date.map(d => ({ d, k: 1 }))].sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : x.k - y.k); // a pari data prima il giorno
+  const bordo = (x, su) => { // segnaposto in cima (su) o in fondo
+    if (x.k) { const g = su ? t.da : t.a; return segnaposto('Aggiungi giorno', CALENDARIO, () => { riapri(); scrivi('giorno', { data: g, dati: { solo: '' } }).catch(errore('Giorno non aggiunto')); }, 'Aggiungi il giorno ' + GIORNO(g)); }
+    const n = su ? DOPO(t.date[0], -1) : DOPO(t.date.at(-1));
+    if (n < D.viaggio.partenza || n >= D.viaggio.ritorno) return null;
+    return segnaposto('Aggiungi notte', BED, () => spostaNotte({ data: n, a: t, da: chi(n) }, 'Aggiungi la notte ' + DEL(n), torna(n)), 'Aggiungi la notte ' + DEL(n));
+  };
+  const togliNotte = x => {
+    const opz = [x === t.date[0] && chi(DOPO(x, -1)), x === t.date.at(-1) && chi(DOPO(x))].filter(Boolean).map(a => ({ data: x, a, da: t }));
+    if (opz.length) return () => scegliNotte(opz, 'Togli la notte ' + DEL(x), torna(x));
+  };
+  const togliGiorno = g => {
+    const v = g.data === t.da ? prima : g.data === t.a ? dopo : null;
+    if (v?.giorni.some(x => x.data === g.data)) return () => { riapri(); scrivi('giorno', { data: g.data, dati: { solo: v.nome } }).catch(errore('Giorno non tolto')); }; // resta solo nella tappa vicina
+    if (g.cosa) return () => svuotaGiorno(g, riapri);
+  };
+  const su = bordo(voci[0], true); if (su) box.append(su);
   for (const x of voci) {
-    if (x.k) { const vs = al.filter(v => v.date.includes(x.d)); vs.forEach(v => { visti.add(v); box.append(bloccoNotte(t, x.d, v, riapri)); }); if (!vs.length) box.append(bloccoNotte(t, x.d, null, riapri)); continue; }
-    box.append(bloccoGiorno(x.g));
+    if (!x.k) { box.append(bloccoGiorno(x.g, togliGiorno(x.g))); continue; }
+    const vs = al.filter(v => v.date.includes(x.d)), tg = togliNotte(x.d);
+    vs.forEach(v => box.append(bloccoNotte(t, x.d, v, riapri, tg)));
+    if (!vs.length) box.append(bloccoNotte(t, x.d, null, riapri, tg));
   }
-  al.filter(v => !visti.has(v)).forEach(v => box.append(bloccoNotte(t, v.da, v, riapri))); // alloggi con notti fuori dalla tappa
-  if (!azioni) return; // un luogo visitato più volte: i bottoni stanno solo in fondo, e valgono per tutti i passaggi
-  const az = el('div', 'bazioni'), togli = aggiungi('Togli notte', () => cambiaNotti(tutte, -1));
-  togli.querySelector('path').setAttribute('d', 'M5 11h14v2H5z'); // il segno meno
-  az.append(aggiungi('Aggiungi notte', () => cambiaNotti(tutte, 1)), togli);
-  box.append(az);
+  const giu = bordo(voci.at(-1), false); if (giu) box.append(giu);
 }
-// Blocco di un giorno: numero, elenco delle attività (si modifica toccandolo)
-function bloccoGiorno(g) {
+// Segnaposto (stessa forma per Aggiungi alloggio / notte / giorno): tutto il blocco è il bottone; il cestino, se c'è, gli sta sopra
+function segnaposto(label, icona, fn, aria = label) {
+  const b = el('div', 'blocco alloggio vuoto'), h = el('div', 'bhead'), bt = el('button', 'bvuoto'), ic = el('span', 'bicon'), pl = el('span', 'bplus');
+  bt.type = 'button'; bt.setAttribute('aria-label', aria); bt.onclick = fn;
+  ic.innerHTML = icona.replace(/(width|height)="\d+"/g, '$1="22"'); pl.innerHTML = PIU_ICONA.replace(/(width|height)="18"/g, '$1="22"');
+  bt.append(ic, el('span', 'bdata', label), pl); h.append(bt); b.append(h);
+  return b;
+}
+// Blocco di un giorno: numero, elenco delle attività (si modifica toccandolo), cestino
+function bloccoGiorno(g, elimina) {
   const b = el('div', 'blocco giorno'), n = el('div', 'bnum'), c = el('div', 'bcosa');
   n.append(el('b', '', String(+g.data.slice(8))), el('span', '', GIORNO(g.data).replace(/^\d+\s*/, '')));
   testoGiorno(c, g); c.onclick = e => { if (!c.querySelector('textarea') && !e.target.closest('a')) modificaInline(g, c); };
   b.append(n, c);
+  if (elimina) { const az = el('div', 'bacts'); az.append(ibtn(CESTINO, 'Togli il giorno ' + GIORNO(g.data), elimina, 'elimina')); b.append(az); }
   return b;
 }
-// Notti fisse: aggiungerne una a una sosta vuol dire prenderla a una vicina; toglierla, darla a una vicina. Si cambia solo "Dormiamo a" di quella data.
-// Le opzioni sono le notti ai bordi (prima e dopo); per un posto visitato più volte, quelle di tutti i passaggi.
-function cambiaNotti(ss, verso) {
-  const chi = x => S.find(s => s.date.includes(x)), al = alloggi(D).attivi, opz = [];
-  for (const t of ss) {
-    const ini = t.date[0], fin = t.date.at(-1);
-    if (verso > 0) { for (const x of [DOPO(ini, -1), DOPO(fin)]) if (x >= D.viaggio.partenza && x < D.viaggio.ritorno) opz.push({ data: x, a: t, da: chi(x) }); }
-    else { const p = chi(DOPO(ini, -1)), n = chi(DOPO(fin)); if (p) opz.push({ data: ini, a: p, da: t }); if (n) opz.push({ data: fin, a: n, da: t }); }
-  }
-  const nome = ss[0].nome, tit = (verso > 0 ? 'Aggiungi una notte a ' : 'Togli una notte a ') + nome;
-  if (!opz.length) return avviso(tit, 'Non ci sono notti vicine da spostare.');
-  const lista = el('div', 'opzioni'), p = el('p', '', verso > 0 ? 'Le notti del viaggio sono fisse: quella in più si prende a una tappa vicina.' : 'Le notti del viaggio sono fisse: quella tolta passa a una tappa vicina.');
-  const chiudi = modale(tit, p, lista);
-  for (const o of opz) {
-    const b = el('button', 'opzione'), note = [];
-    b.type = 'button';
-    if (o.da?.notti === 1) note.push(o.da.nome + ' non avrà più notti: resterà solo un passaggio');
-    if (o.da && al.some(v => v.slug === o.da.slug && v.stato === 'Prenotato' && v.date.includes(o.data))) note.push('Quella notte c’è un alloggio prenotato a ' + o.da.nome);
-    b.append(el('b', '', 'Notte del ' + GIORNO(o.data)), el('span', '', verso > 0 ? (o.da ? 'Da ' + o.da.nome : 'Notte senza posto') : 'Passa a ' + o.a.nome), ...note.map(x => el('span', 'nota', x)));
-    b.onclick = () => {
-      chiudi();
-      const resta = ss.flatMap(s => s.date).find(x => x !== o.data) || o.a.date[0]; // dopo il salvataggio si riapre la scheda di questo posto
-      try { sessionStorage.setItem('riapri', resta); } catch {}
-      scrivi('giorno', { data: o.data, dati: { dormiamo: o.a.nome } }).catch(e => avviso('Notte non spostata', e.message === 'Failed to fetch' ? 'Serve la rete per salvare' : e.message));
-    };
-    lista.append(b);
-  }
+async function svuotaGiorno(g, riapri) {
+  if (!await conferma('Svuotare il ' + GIORNO(g.data) + '?', 'Il giorno resta: sparisce solo l’elenco delle attività.', 'Svuota')) return;
+  riapri(); scrivi('giorno', { data: g.data, dati: { cosa: '' } }).catch(errore('Giorno non svuotato'));
+}
+// Notti fisse: spostare una notte vuol dire cambiare "Dormiamo a" di quella data. Una notte tolta può passare a due vicine: si sceglie quale.
+function scegliNotte(opz, tit, torna) {
+  if (opz.length === 1) return spostaNotte(opz[0], tit, torna);
+  const lista = el('div', 'opzioni'), chiudi = modale(tit, el('p', '', 'A quale tappa vicina passa la notte?'), lista);
+  for (const o of opz) { const b = el('button', 'opzione'); b.type = 'button'; b.append(el('b', '', 'Passa a ' + o.a.nome)); b.onclick = () => { chiudi(); spostaNotte(o, tit, torna); }; lista.append(b); }
+}
+// Avvisa solo se la tappa che perde la notte ne resta senza o se quella notte ha un alloggio: l'alloggio resta nel foglio e va tra i "fuori tappa" in Dormire.
+// I segnaposto vuoti di quella notte invece si accorciano o spariscono.
+async function spostaNotte(o, tit, torna) {
+  const vs = o.da ? alloggi(D).attivi.filter(v => v.slug === o.da.slug && v.date.includes(o.data)) : [], note = [];
+  if (o.da?.notti === 1) note.push(o.da.nome + ' non avrà più notti: resterà solo un passaggio.');
+  vs.filter(v => !alloggioVuoto(v)).forEach(v => note.push(`${v.struttura && v.struttura !== v.tappa ? v.struttura : 'L’alloggio a ' + v.tappa} (${v.stato.toLowerCase()}) perde questa notte: lo trovi nella pagina Dormire, tra gli alloggi fuori tappa.`));
+  if (note.length && !await conferma(tit, note.join(' '), 'Sposta')) return;
+  try { sessionStorage.setItem('riapri', torna); } catch {}
+  (async () => {
+    for (const v of vs.filter(alloggioVuoto)) {
+      const da = v.da === o.data ? DOPO(v.da) : v.da, a = v.date.at(-1) === o.data ? o.data : v.a;
+      senzaRicarica = true; // la pagina si ricarica solo dopo l'ultima scrittura
+      await scrivi('alloggio', { vecchio: { tappa: v.tappa, struttura: v.struttura, arrivo: v.da, partenza: v.a }, nuovo: da < a ? { tappa: v.tappa, struttura: v.struttura, stato: v.stato, arrivo: da, partenza: a } : null });
+    }
+    await scrivi('giorno', { data: o.data, dati: { dormiamo: o.a.nome, solo: '' } }); // solo: il giorno torna in entrambe le tappe
+  })().catch(e => { senzaRicarica = false; errore('Notte non spostata')(e); });
 }
 // Elenco puntato di un giorno (una riga = un punto)
 function testoGiorno(c, g) {
@@ -446,35 +475,27 @@ function modificaInline(g, c) {
   document.addEventListener('pointerdown', fuori, true);
   az.append(no, ok); c.replaceChildren(ta, err, az); c.parentNode.classList.add('mod'); adatta(); ta.focus();
 }
-// Elimina l'alloggio (tutte le sue notti) dal foglio, con conferma
-async function eliminaAlloggio(v, riapri) {
-  if (!await conferma('Eliminare ' + (v.struttura && v.struttura !== v.tappa ? v.struttura : 'l’alloggio') + '?', v.notti > 1 ? 'Sparisce dal foglio con tutte e ' + v.notti + ' le sue notti. Per tenerne traccia, usa lo stato Cancellato.' : 'Sparisce dal foglio. Per tenerne traccia, usa lo stato Cancellato.')) return;
-  riapri();
-  scrivi('alloggio', { vecchio: { tappa: v.tappa, struttura: v.struttura, arrivo: v.da, partenza: v.a }, nuovo: null }).catch(e => avviso('Alloggio non eliminato', e.message === 'Failed to fetch' ? 'Serve la rete per salvare' : e.message));
-}
-// Blocco di una notte: l'alloggio di quella notte (o "da scegliere"); modifica in alto a destra, link all'annuncio
-function bloccoNotte(t, notte, v, riapri) {
+// Blocco di una notte: l'alloggio di quella notte (o il segnaposto per aggiungerlo); modifica e cestino (toglie la notte) in alto a destra
+function bloccoNotte(t, notte, v, riapri, togli) {
   const ex = v; // riga del foglio, anche se vuota
-  if (v && v.stato === 'Da prenotare' && !v.foto && !v.link && !v.prezzo && !v.chi && !v.scadenza && !(v.struttura && v.struttura !== v.tappa)) v = null; // "da prenotare" senza nessun dato = come una notte da aggiungere
-  const nome = !v ? 'Aggiungi alloggio' : v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio';
-  const esp = !!v; // ogni alloggio si apre: foto e dati dipendono da cosa c'è nel foglio, lo stato dice a che punto è
-  const b = el(esp ? 'details' : v ? 'div' : 'button', 'blocco alloggio' + (v ? '' : ' vuoto')), h = el(esp ? 'summary' : v ? 'div' : 'span', 'bhead'), az = el(v ? 'div' : 'span', 'bacts');
-  if (!v) { // il segnaposto è un bottone intero: il + è solo un'icona
-    b.type = 'button'; b.setAttribute('aria-label', 'Aggiungi alloggio per la notte del ' + GIORNO(notte)); b.onclick = () => { riapri(); ex ? moduloAlloggio(D, ex) : moduloAlloggio(D, null, { tappa: t.nome, arrivo: notte, partenza: PIU(notte) }); }; // se la riga esiste già la si modifica, senza duplicarla
-    az.className = 'bplus'; az.innerHTML = PIU_ICONA.replace(/(width|height)="18"/g, '$1="22"');
-  } else az.append(ibtn(MATITA, 'Modifica ' + nome, () => { riapri(); moduloAlloggio(D, v); }));
-  if (v) {
-    az.append(ibtn(CESTINO, 'Elimina ' + nome, () => eliminaAlloggio(v, riapri), 'elimina'));
-    az.querySelectorAll('.ib').forEach(x => x.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); })); // matita e cestino non aprono/chiudono il blocco
+  if (v && alloggioVuoto(v)) v = null; // "da prenotare" senza nessun dato = come una notte da aggiungere
+  const cest = togli && ibtn(CESTINO, 'Togli la notte ' + DEL(notte), togli, 'elimina');
+  if (!v) {
+    const b = segnaposto('Aggiungi alloggio', BED, () => { riapri(); ex ? moduloAlloggio(D, ex) : moduloAlloggio(D, null, { tappa: t.nome, arrivo: notte, partenza: PIU(notte) }); }, 'Aggiungi alloggio per la notte ' + DEL(notte)); // se la riga esiste già la si modifica, senza duplicarla
+    if (cest) b.firstChild.append(cest);
+    return b;
   }
+  const nome = v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio';
+  const b = el('details', 'blocco alloggio'), h = el('summary', 'bhead'), az = el('div', 'bacts'); // ogni alloggio si apre: foto e dati dipendono da cosa c'è nel foglio, lo stato dice a che punto è
+  az.append(ibtn(MATITA, 'Modifica ' + nome, () => { riapri(); moduloAlloggio(D, v); }));
+  if (cest) az.append(cest);
+  az.querySelectorAll('.ib').forEach(x => x.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); })); // matita e cestino non aprono/chiudono il blocco
   const ic = el('span', 'bicon'); ic.innerHTML = BED.replace(/(width|height)="14"/g, '$1="22"');
-  const tx = el(v ? 'div' : 'span', 'btxt'); tx.append(el('span', 'bdata', nome), el('span', 'binline', v ? v.stato : ''));
-  const lft = el(v ? 'div' : 'span', 'bnotte'); lft.append(ic, tx);
-  if (esp) { const c = el('span', 'bchev'); c.innerHTML = CHEVRON; h.dataset.chev = 1; h.append(lft, az, c); }
-  if (!h.dataset.chev) h.append(lft, az);
-  b.append(h);
+  const tx = el('div', 'btxt'); tx.append(el('span', 'bdata', nome), el('span', 'binline', v.stato));
+  const lft = el('div', 'bnotte'), c = el('span', 'bchev'); lft.append(ic, tx); c.innerHTML = CHEVRON;
+  h.append(lft, az, c); b.append(h);
   // come in sidebar: aprendo si vedono foto, date, prezzo, pagamenti, chi ha prenotato, cancellazione e il link all'annuncio
-  if (esp) b.addEventListener('toggle', () => { if (b.open && !b.querySelector('.corpo')) { const c = el('div', 'corpo'), f = el('span', 'bchev fine'); f.innerHTML = CHEVRON; f.onclick = () => { b.open = false; }; b.append(c, f); corpoAlloggio(v, c); } });
+  b.addEventListener('toggle', () => { if (b.open && !b.querySelector('.corpo')) { const c = el('div', 'corpo'), f = el('span', 'bchev fine'); f.innerHTML = CHEVRON; f.onclick = () => { b.open = false; }; b.append(c, f); corpoAlloggio(v, c); } });
   return b;
 }
 // Scheda di un posto (per slug): tutti i suoi passaggi, separati da un divisore. Un posto dove non si dorme mostra solo i suoi giorni.
@@ -488,8 +509,8 @@ function openTappa(sl) {
   const corpo = el('div', 'scorpo');
   head.append(titles, x); sheet.append(head, corpo);
   modal.hidden = false;
-  a.forEach((u, i) => { if (i) corpo.append(el('hr', 'passaggio')); corpoTappa(u, corpo, u === a.at(-1), a); });
-  giorni.forEach(r => corpo.append(bloccoGiorno({ data: r[0], cosa: r[4], notte: r[0] < D.viaggio.ritorno })));
+  a.forEach((u, i) => { if (i) corpo.append(el('hr', 'passaggio')); corpoTappa(u, corpo); });
+  giorni.forEach(r => { const g = { data: r[0], cosa: r[4], notte: r[0] < D.viaggio.ritorno }; corpo.append(bloccoGiorno(g, g.cosa && (() => svuotaGiorno(g, () => { try { sessionStorage.setItem('riapri', g.data); } catch {} })))); });
 }
 
 // Segnaposto a grappolo: un pallino per notte (una tappa di passaggio ne ha uno), uniti come in un "merge shapes".

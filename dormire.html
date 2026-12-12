@@ -79,8 +79,8 @@ pagina(async d => {
   // Badge accanto al titolo: alloggi con notti fuori dalla tappa
   document.querySelectorAll('.avviso').forEach(n => n.remove());
   if (A?.troppi.length) {
-    const b = el('span', 'avviso', `Alloggi di troppo: ${A.troppi.length}`), i = el('button'); i.type = 'button'; i.setAttribute('aria-label', 'Che cosa significa'); i.innerHTML = iconaSvg(INFO, 18);
-    i.onclick = () => modale('Alloggi di troppo', el('p', '', 'Sono prenotazioni con notti che non coincidono più con le notti della tappa a cui appartengono, per esempio perché la tappa è stata spostata o accorciata.'), el('p', '', 'Il sito non cambia nulla da solo: cambia le date, sposta la prenotazione sulla tappa giusta oppure cancellala e segnala come Cancellato nel foglio.'));
+    const b = el('span', 'avviso', `Alloggi fuori tappa: ${A.troppi.length}`), i = el('button'); i.type = 'button'; i.setAttribute('aria-label', 'Che cosa significa'); i.innerHTML = iconaSvg(INFO, 18);
+    i.onclick = () => modale('Alloggi fuori tappa', el('p', '', 'Sono alloggi con notti che non sono più della loro tappa, per esempio perché una notte è passata a un’altra tappa.'), el('p', '', 'Il sito non cambia nulla da solo: cambia le date, sposta la prenotazione sulla tappa giusta oppure cancellala e segnala come Cancellato nel foglio.'));
     b.append(i); document.querySelector('.ptitle').append(b);
   }
   // Cancellati: in fondo, chiusi. Pesano solo per quanto è stato pagato e non restituito.

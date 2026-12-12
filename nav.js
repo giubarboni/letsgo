@@ -113,7 +113,12 @@ function soste(d) {
   const posti = new Set(out.map(s => s.slug));
   for (const s of out) {
     s.notti = s.date.length; s.da = s.date[0]; s.a = DOPO(s.date.at(-1));
-    s.giorni = righe.filter(r => r[0] >= s.da && r[0] <= s.a).map(r => ({ data: r[0], cosa: r[4], notte: r[0] < rit, via: r[1] && !posti.has(slug(r[1])) ? r[1].replace(/\s*\(.*\)/, '') : '' }));
+  }
+  // un giorno di confine sta in tutte e due le soste, salvo che la colonna J ("Giorno solo a") nomini la vicina: allora sta solo lì
+  for (const s of out) {
+    const vicina = x => x === s.da ? out.find(u => u.a === x) : x === s.a ? out.find(u => u.da === x) : null;
+    s.giorni = righe.filter(r => r[0] >= s.da && r[0] <= s.a && !(r[9] && slug(r[9]) !== s.slug && slug(r[9]) === vicina(r[0])?.slug))
+      .map(r => ({ data: r[0], cosa: r[4], notte: r[0] < rit, via: r[1] && !posti.has(slug(r[1])) ? r[1].replace(/\s*\(.*\)/, '') : '' }));
   }
   for (const v of out.vuoti) { const s = out.filter(s => s.da < v).at(-1) || out[0]; if (s) s.errore = true; } // la sosta prima di una notte senza posto si colora di rosso
   return out;
@@ -136,6 +141,8 @@ function soggiorni(d) {
 //  - di troppo: alloggio Prenotato con almeno una notte fuori dalle notti della sua tappa (si guarda per nome della tappa)
 //  - alternativa: due alloggi Prenotati sulle stesse notti della stessa tappa (non è un errore: serve per ricordare la scadenza)
 //  - cancellati: fuori dall'elenco normale; contano solo per quanto è già stato pagato
+// riga "da prenotare" senza nessun dato: nel sito è solo il segnaposto di una notte
+const alloggioVuoto = v => v.stato === 'Da prenotare' && !v.foto && !v.link && !v.prezzo && !v.chi && !v.scadenza && !(v.struttura && v.struttura !== v.tappa);
 function alloggi(d) {
   const notti = {};
   for (const t of tappe(d)) for (const x of t.date) (notti[t.slug] ||= new Set()).add(x);
@@ -143,8 +150,9 @@ function alloggi(d) {
   const tutti = d.alloggi.filter(r => r[0] && r[3] && r[4]).map(([tappa, struttura, link, arrivo, partenza, , stato, prezzo, pagato, , chi, scadenza, foto]) => {
     const date = giorni(arrivo, partenza), sl = slug(tappa), pag = typeof pagato === 'number' ? pagato : 0;
     return { tappa, slug: sl, struttura, link, foto, da: arrivo, a: partenza, notti: date.length, date, stato, prezzo, pagato: pag, chi, scadenza,
-      daPagare: typeof prezzo === 'number' ? prezzo - pag : '', fuori: stato === 'Prenotato' ? date.filter(x => !notti[sl]?.has(x)) : [] }; // gli avvisi valgono solo per le prenotazioni fatte
+      daPagare: typeof prezzo === 'number' ? prezzo - pag : '', fuori: date.filter(x => !notti[sl]?.has(x)) };
   });
+  for (const v of tutti) if (alloggioVuoto(v)) v.fuori = []; // un segnaposto senza dati non è un alloggio da segnalare
   const attivi = tutti.filter(v => v.stato !== 'Cancellato').sort((x, y) => x.da.localeCompare(y.da));
   for (const v of attivi) v.alternativa = v.stato !== 'Prenotato' ? [] : attivi.filter(w => w !== v && w.stato === 'Prenotato' && w.slug === v.slug && w.date.some(x => v.date.includes(x))).map(w => w.struttura || w.tappa);
   return { attivi, cancellati: tutti.filter(v => v.stato === 'Cancellato'), troppi: attivi.filter(v => v.fuori.length) };
