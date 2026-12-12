@@ -373,7 +373,7 @@ const ibtn = (svg, nome, fn, cls = '') => { const b = el('button', 'ib ' + cls);
 const DEL = x => (/^(8|11) /.test(GIORNO(x)) ? 'dell’' : 'del ') + GIORNO(x); // "del 7 gen", "dell’8 gen"
 const errore = tit => e => avviso(tit, e.message === 'Failed to fetch' ? 'Serve la rete per salvare' : e.message);
 // Corpo di una sosta: giorni e notti alternati. Ai bordi un segnaposto: "Aggiungi notte" se il bordo è un giorno, "Aggiungi giorno" se è una notte (giorno tolto).
-// Cestino: su prima e ultima notte la toglie (passa alla tappa vicina); su un giorno di confine lo toglie da qui (resta nella vicina), sugli altri svuota le attività.
+// Cestino: su una notte al margine (primo o ultimo blocco) la toglie (passa alla tappa vicina); su un giorno di confine lo toglie da qui (resta nella vicina), sugli altri svuota le attività.
 function corpoTappa(t, box) {
   const al = alloggiDi(t, alloggi(D).attivi), riapri = () => { try { sessionStorage.setItem('riapri', t.date[0]); } catch {} };
   const chi = x => S.find(s => s.date.includes(x)), prima = S.find(s => s.a === t.da), dopo = S.find(s => s.da === t.a); // soste vicine (stesso giorno di confine)
@@ -386,7 +386,7 @@ function corpoTappa(t, box) {
     return segnaposto('Aggiungi notte', BED, () => spostaNotte({ data: n, a: t, da: chi(n) }, 'Aggiungi la notte ' + DEL(n), torna(n)), 'Aggiungi la notte ' + DEL(n));
   };
   const togliNotte = x => {
-    const opz = [x === t.date[0] && chi(DOPO(x, -1)), x === t.date.at(-1) && chi(DOPO(x))].filter(Boolean).map(a => ({ data: x, a, da: t }));
+    const opz = [x === t.date[0] && voci[0].k && chi(DOPO(x, -1)), x === t.date.at(-1) && voci.at(-1).k && chi(DOPO(x))].filter(Boolean).map(a => ({ data: x, a, da: t })); // solo una notte al margine (il giorno di confine è già stato tolto)
     if (opz.length) return () => scegliNotte(opz, 'Togli la notte ' + DEL(x), torna(x));
   };
   const togliGiorno = g => {
