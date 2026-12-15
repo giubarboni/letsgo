@@ -455,11 +455,11 @@ function testoGiorno(c, g) {
   if (g.via) c.append(el('div', 'bmeta', 'via ' + g.via)); // un posto dove non si dorme
   if (!g.notte) c.append(el('div', 'bmeta', 'Ultimo giorno'));
 }
-// Modifica sul posto dell'elenco: una casella al posto dei punti, Salva/Annulla sotto (Esc annulla, Ctrl/Cmd+Invio salva). Niente ricarica: si aggiorna solo il blocco.
+// Modifica sul posto dell'elenco: una casella al posto dei punti, Salva/Annulla sotto (Esc annulla, Invio salva, Maiusc+Invio va a capo). Niente ricarica: si aggiorna solo il blocco.
 let senzaRicarica = false;
 function modificaInline(g, c) {
   const r = D.giorni.find(x => x[0] === g.data), ta = el('textarea', 'inline'), err = el('p', 'err'), az = el('div', 'inline-az'), ok = el('button', 'btn primario', 'Salva'), no = el('button', 'btn', 'Annulla');
-  ok.type = no.type = 'button'; ta.value = r[4] || ''; ta.placeholder = 'Una riga = un punto'; ta.setAttribute('aria-label', 'Cosa facciamo il ' + GIORNO(g.data));
+  ok.type = no.type = 'button'; ta.value = r[4] || ''; ta.placeholder = 'Una riga = un punto (Maiusc+Invio per andare a capo)'; ta.setAttribute('aria-label', 'Cosa facciamo il ' + GIORNO(g.data));
   const adatta = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
   const salva = async () => {
     ok.disabled = no.disabled = true; ok.textContent = 'Salvo…'; err.textContent = ''; senzaRicarica = true;
@@ -467,7 +467,7 @@ function modificaInline(g, c) {
     catch (x) { senzaRicarica = false; err.textContent = x.message === 'Failed to fetch' ? 'Serve la rete per salvare' : x.message; ok.disabled = no.disabled = false; ok.textContent = 'Salva'; }
   };
   ta.oninput = adatta; no.onclick = e => { e?.stopPropagation(); testoGiorno(c, g); }; ok.onclick = e => { e.stopPropagation(); salva(); }; // il clic non deve risalire al blocco, che riaprirebbe la modifica
-  ta.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); no.click(); } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) salva(); };
+  ta.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); no.click(); } else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); salva(); } }; // Invio salva, Maiusc+Invio va a capo
   const fuori = e => { // un tocco fuori dal blocco = Annulla (non mentre sta salvando)
     if (!ta.isConnected) return document.removeEventListener('pointerdown', fuori, true);
     if (!c.parentNode.contains(e.target) && !ok.disabled) { document.removeEventListener('pointerdown', fuori, true); testoGiorno(c, g); }
