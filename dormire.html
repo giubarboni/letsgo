@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="stile.css">
 <style>
   /* Elenco: testo a sinistra, foto a destra. */
-  .stays { display: grid; gap: 16px; }
+  .stays { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } /* minmax(0,…): senza, la colonna si allarga al contenuto e la card esce dallo schermo */
   .stay { display: flex; gap: 14px; padding: 12px; border-radius: 18px; background: var(--card, color-mix(in srgb, var(--land) 57%, var(--bg))); }
   .stay-txt { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 14px; padding: 4px 0 4px 4px; line-height: 1.35; }
   .stay-txt b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; } /* il nome dell'annuncio sta su una riga */
@@ -24,7 +24,7 @@
   .stay-txt .stay-price { margin-top: 2px; color: var(--ink); font-size: 16px; font-weight: 700; }
   .stay-txt .stato { width: fit-content; margin-top: 6px; } /* il tag è quello di tutto il sito (stile.css) */
   .stay-act { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: auto; }
-  .stay-act .btn { display: inline-flex; align-items: center; gap: 6px; } /* aspetto del bottone: quello di stile.css, come nella card auto */
+  .stay-act .btn { max-width: 100%; display: inline-flex; align-items: center; gap: 6px; } /* aspetto del bottone: quello di stile.css, come nella card auto */
   .stay-photo { position: relative; flex: 0 0 min(42%, 190px); min-height: 190px; overflow: hidden; border-radius: 12px; background: var(--line); }
   .stay-photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
   .stay-go { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--bg) 92%, transparent); color: var(--ink); cursor: pointer; }
