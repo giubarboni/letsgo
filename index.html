@@ -71,6 +71,11 @@
   .bnotte { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
   .blocco.alloggio .bacts { flex: none; }
   .blocco.alloggio .bhead { flex-wrap: wrap; column-gap: 20px; }
+  .notti { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; margin: 12px 0 0; }
+  .notti.colonna { grid-template-columns: 1fr; gap: 0; }
+  .notti .blocco { margin: 0; min-width: 0; }
+  .notti.colonna .blocco { margin: 12px 0 0; }
+  .notti .blocco.alloggio[open] { grid-column: 1 / -1; } /* aperto, il blocco prende tutta la riga: foto e dati hanno bisogno di spazio */
   .blocco.alloggio.vuoto { position: relative; transition: background .12s; } /* segnaposto: tutto il blocco è il bottone (::after lo copre), il cestino gli sta sopra */
   .bvuoto { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .bvuoto::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
@@ -398,10 +403,20 @@ function corpoTappa(t, box) {
   for (const x of voci) {
     if (!x.k) { box.append(bloccoGiorno(x.g, togliGiorno(x.g))); continue; }
     const vs = al.filter(v => v.date.includes(x.d)), tg = togliNotte(x.d);
+    if (vs.length > 1) { box.append(piuAlloggi(t, x.d, vs, riapri, tg)); continue; }
     vs.forEach(v => box.append(bloccoNotte(t, x.d, v, riapri, tg)));
     if (!vs.length) box.append(bloccoNotte(t, x.d, null, riapri, tg));
   }
   const giu = bordo(voci.at(-1), false); if (giu) box.append(giu);
+}
+// Più alloggi nella stessa notte: affiancati (due colonne). Oltre due, il secondo posto è "Mostra tutti (N)": tocca e si aprono tutti in colonna.
+function piuAlloggi(t, notte, vs, riapri, togli) {
+  const r = el('div', 'notti'), blocchi = vs.map((v, i) => bloccoNotte(t, notte, v, riapri, i ? null : togli)); // il cestino della notte solo sul primo
+  const tutti = () => { r.classList.add('colonna'); r.replaceChildren(...blocchi); };
+  if (vs.length === 2) { r.append(...blocchi); return r; }
+  const m = segnaposto(`Mostra tutti (${vs.length})`, BED, tutti, `Mostra i ${vs.length} alloggi della notte ${DEL(notte)}`);
+  m.querySelector('.bplus').innerHTML = CHEVRON; // freccia al posto del +
+  r.append(blocchi[0], m); return r;
 }
 // Segnaposto (stessa forma per Aggiungi alloggio / notte / giorno): tutto il blocco è il bottone; il cestino, se c'è, gli sta sopra
 function segnaposto(label, icona, fn, aria = label) {
