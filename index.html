@@ -467,7 +467,6 @@ function testoGiorno(c, g) {
   c.replaceChildren(); c.parentNode?.classList.remove('mod');
   if (g.cosa) { const ul = el('ul', 'mtodo'); g.cosa.split('\n').forEach(r => ul.append(el('li', '', r))); c.append(ul); }
   else c.append(aggiungi('Aggiungi attività', () => {})); // il clic risale al blocco, che apre la modifica
-  if (g.via) c.append(el('div', 'bmeta', 'via ' + g.via)); // un posto dove non si dorme
   if (!g.notte) c.append(el('div', 'bmeta', 'Ultimo giorno'));
 }
 // Modifica sul posto dell'elenco: una casella al posto dei punti, Salva/Annulla sotto (Esc annulla, Invio salva, Maiusc+Invio va a capo). Niente ricarica: si aggiorna solo il blocco.

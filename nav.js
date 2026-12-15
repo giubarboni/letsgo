@@ -98,7 +98,7 @@ function tappe(d) {
 }
 // Soste: notti di fila nello stesso posto. Le notti sono fisse (i voli lo sono), i giorni stanno tra due notti:
 // una sosta va dal giorno di arrivo a quello di partenza, e i giorni di confine compaiono in due soste.
-// Un posto dove non si dorme (Casablanca, Gole del Todra) è solo un passaggio: compare come "via …" nel giorno.
+// Un posto dove non si dorme (Casablanca, Gole del Todra) è solo un passaggio: non ha una sosta propria.
 const DOPO = (x, n = 1) => { const y = new Date(x + 'T12:00'); y.setDate(y.getDate() + n); return y.toISOString().slice(0, 10); };
 function soste(d) {
   const out = [], rit = d.viaggio.ritorno, righe = d.giorni;
@@ -110,7 +110,6 @@ function soste(d) {
     if (p && p.slug === slug(nome) && p.date.at(-1) === righe[i - 1]?.[0]) p.date.push(r[0]);
     else out.push({ n: out.length + 1, nome, slug: slug(nome), date: [r[0]] });
   });
-  const posti = new Set(out.map(s => s.slug));
   for (const s of out) {
     s.notti = s.date.length; s.da = s.date[0]; s.a = DOPO(s.date.at(-1));
   }
@@ -118,7 +117,7 @@ function soste(d) {
   for (const s of out) {
     const vicina = x => x === s.da ? out.find(u => u.a === x) : x === s.a ? out.find(u => u.da === x) : null;
     s.giorni = righe.filter(r => r[0] >= s.da && r[0] <= s.a && !(r[9] && slug(r[9]) !== s.slug && slug(r[9]) === vicina(r[0])?.slug))
-      .map(r => ({ data: r[0], cosa: r[4], notte: r[0] < rit, via: r[1] && !posti.has(slug(r[1])) ? r[1].replace(/\s*\(.*\)/, '') : '' }));
+      .map(r => ({ data: r[0], cosa: r[4], notte: r[0] < rit }));
   }
   for (const v of out.vuoti) { const s = out.filter(s => s.da < v).at(-1) || out[0]; if (s) s.errore = true; } // la sosta prima di una notte senza posto si colora di rosso
   return out;
