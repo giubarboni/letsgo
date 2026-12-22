@@ -26,7 +26,7 @@ function GUIDA(da, a) {
 }
 
 // Cosa legge il sito (nient'altro): Viaggio B2:B6, Programma A:J, Voli A:N, Auto A:P, Valigia A, Alloggi A:M, Spese A:C.
-function doGet() {
+function datiViaggio() {
   const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
   const leggi = (scheda, colonne) => ss.getSheetByName(scheda).getRange(1, 1, ss.getSheetByName(scheda).getLastRow(), colonne).getValues().slice(1);
   const val = v => v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : v;
@@ -44,7 +44,11 @@ function doGet() {
     alloggi: ss.getSheetByName('Alloggi') ? righe('Alloggi', 13) : [],
     spese: ss.getSheetByName('Spese') ? righe('Spese', 3) : []
   };
-  return ContentService.createTextOutput(JSON.stringify(uscita)).setMimeType(ContentService.MimeType.JSON);
+  return uscita;
+}
+
+function doGet() {
+  return ContentService.createTextOutput(JSON.stringify(datiViaggio())).setMimeType(ContentService.MimeType.JSON);
 }
 
 // Scrittura dal sito. Nessun codice: chi conosce l'indirizzo dello script può scrivere (l'indirizzo sta nel repository).
@@ -88,7 +92,8 @@ function riempiFoto() {
 }
 
 function doPost(e) {
-  const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+  // a scrittura riuscita si rimandano al sito i dati aggiornati: evita una seconda richiesta (circa 3 secondi)
+  const out = o => ContentService.createTextOutput(JSON.stringify(o.ok ? { ok: true, dati: datiViaggio() } : o)).setMimeType(ContentService.MimeType.JSON);
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(20000);

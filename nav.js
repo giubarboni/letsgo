@@ -22,7 +22,7 @@ const viaggio = () => viaggio.p ||= (() => {
 async function scrivi(azione, dati) {
   const r = await fetch(FOGLIO, { method: 'POST', body: JSON.stringify({ azione, ...dati }) }).then(x => x.json()); // testo semplice: niente richiesta preliminare
   if (r.errore) throw new Error(r.errore);
-  const d = await fetch(FOGLIO).then(x => x.json());
+  const d = r.dati || await fetch(FOGLIO).then(x => x.json()); // lo script aggiornato rimanda già i dati; con quello vecchio si rilegge
   localStorage.setItem('viaggio', JSON.stringify(d));
   try { sessionStorage.removeItem('ricarica'); } catch {} // la mappa si ricarica subito (di solito al massimo una volta al minuto)
   dispatchEvent(new CustomEvent('viaggio', { detail: d }));
