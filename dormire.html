@@ -68,7 +68,7 @@ function stay(v, c, d) {
   const foto = v.foto || c?.alloggio?.src; // prima la foto dell'annuncio, poi quella della tappa
   const nome = v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio da scegliere', a = el('article', v.fuori?.length ? 'stay troppo' : 'stay'), extra = dettagli(v);
   a.innerHTML = `
-    <div class="stay-top"><div class="stay-txt"><div class="stay-head"><b title="${nome}">${nome}</b><span class="stato ${STATO[v.stato] || ''}">${v.stato}</span></div><span>${v.tappa}</span><span>${v.notti} ${v.notti === 1 ? 'notte' : 'notti'} · ${INTERVALLO(v.da, v.a)}</span></div>
+    <div class="stay-top"><div class="stay-txt"><span>${v.tappa}</span><div class="stay-head"><b title="${nome}">${nome}</b><span class="stato ${STATO[v.stato] || ''}">${v.stato}</span></div><span>${INTERVALLO(v.da, v.a)}</span></div>
     <div class="stay-photo">${foto ? `<img src="${foto}" alt="" loading="lazy">` : ''}</div></div>`;
   const m = matita(); m.onclick = () => moduloAlloggio(d, v); a.append(m);
   if (v.link) { // tutta la card porta all'annuncio; il titolo è il link vero (tastiera e lettori di schermo)
@@ -97,7 +97,7 @@ pagina(async d => {
   if (A?.cancellati.length) {
     const det = el('details', 'annullati'); det.append(el('summary', '', `Cancellati (${A.cancellati.length})`));
     const lista = el('div', 'stays');
-    for (const v of A.cancellati) { const a = el('article', 'stay annullato'); a.innerHTML = `<div class="stay-txt"><div><b>${v.struttura || v.tappa}</b><span>${v.tappa} · ${INTERVALLO(v.da, v.a)}</span></div><span class="stay-note">${v.pagato ? `Pagato e non restituito: ${EURO(v.pagato)}` : 'Niente da pagare'}</span></div>`; const m = matita(); m.onclick = () => moduloAlloggio(d, v); a.append(m); lista.append(a); }
+    for (const v of A.cancellati) { const a = el('article', 'stay annullato'); a.innerHTML = `<div class="stay-txt"><div><span>${v.tappa}</span><b>${v.struttura || v.tappa}</b><span>${INTERVALLO(v.da, v.a)}</span></div><span class="stay-note">${v.pagato ? `Pagato e non restituito: ${EURO(v.pagato)}` : 'Niente da pagare'}</span></div>`; const m = matita(); m.onclick = () => moduloAlloggio(d, v); a.append(m); lista.append(a); }
     det.append(lista); root.append(det);
   }
   const cr = el('details', 'credits'); cr.append(el('summary', '', 'Crediti foto'));
