@@ -66,7 +66,7 @@ function biglietto(riga, d) {
   if (infoBagagli) t.querySelector('.t-bag button').onclick = () => modale('Bagagli ammessi', (() => { const ul = el('ul'); infoBagagli.split('\n').forEach(x => ul.append(el('li', '', x))); return ul; })());
   const az = t.querySelector('.actions');
   if (linkCarta) bottoni(az, [[doc, linkCarta]]);
-  az.append(caricaCarta(riga, linkCarta ? 'Sostituisci' : `Aggiungi ${doc.toLowerCase()}`));
+  if (!(bus && linkCarta)) az.append(caricaCarta(riga, linkCarta ? 'Sostituisci' : `Aggiungi ${doc.toLowerCase()}`)); // il biglietto del bus non si sostituisce
   const m = el('button', 'btn', 'Modifica'); m.type = 'button'; m.onclick = () => modulo(d, riga); t.querySelector('.actions').append(m);
   return t;
 }
