@@ -20,13 +20,13 @@
   .stay { position: relative; padding: 12px; border-radius: 18px; background: var(--card); }
   .stay-top { display: flex; gap: 14px; }
   .stay-txt { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; padding: 4px 0 0 4px; line-height: 1.35; }
-  .stay-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+  .stay-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .stay-txt b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-width: 0; font-size: 17px; overflow-wrap: anywhere; } /* il nome dell'annuncio sta su due righe al massimo */
   .stay-txt b a { color: inherit; text-decoration: none; }
   .stay.link { cursor: pointer; }
   .stay.link:hover .stay-txt b a, .stay-txt b a:focus-visible { text-decoration: underline; }
   .stay-txt span { display: block; color: var(--muted); font-size: 14px; }
-  .stay-txt .stato { flex: none; font-size: 12px; } /* il tag è quello di tutto il sito (stile.css), in riga col titolo */
+  .stay-txt .stato { flex: none; font-size: 12px; } /* il tag è quello di tutto il sito (stile.css), in riga con la città */
   .stay-txt .btn-testo { align-self: flex-start; margin-top: auto; padding-top: 8px; font-size: 14px; color: var(--muted); }
   .stay-txt .btn-testo svg { transition: transform .2s; }
   .stay.aperto .stay-txt .btn-testo svg { transform: rotate(180deg); }
@@ -68,7 +68,7 @@ function stay(v, c, d) {
   const foto = v.foto || c?.alloggio?.src; // prima la foto dell'annuncio, poi quella della tappa
   const nome = v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio da scegliere', a = el('article', v.fuori?.length ? 'stay troppo' : 'stay'), extra = dettagli(v);
   a.innerHTML = `
-    <div class="stay-top"><div class="stay-txt"><span>${v.tappa}</span><div class="stay-head"><b title="${nome}">${nome}</b><span class="stato ${STATO[v.stato] || ''}">${v.stato}</span></div><span>${INTERVALLO(v.da, v.a)}</span></div>
+    <div class="stay-top"><div class="stay-txt"><div class="stay-head"><span>${v.tappa}</span><span class="stato ${STATO[v.stato] || ''}">${v.stato}</span></div><b title="${nome}">${nome}</b><span>${INTERVALLO(v.da, v.a)}</span></div>
     <div class="stay-photo">${foto ? `<img src="${foto}" alt="" loading="lazy">` : ''}</div></div>`;
   const m = matita(); m.onclick = () => moduloAlloggio(d, v); a.append(m);
   if (v.link) { // tutta la card porta all'annuncio; il titolo è il link vero (tastiera e lettori di schermo)
