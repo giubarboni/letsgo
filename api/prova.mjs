@@ -16,7 +16,9 @@ d = await ok('valigia', { op: 'aggiungi', dopo: 3, testo: "L'ombrello" }); asser
 await no('valigia', { op: 'modifica', riga: 4, vecchio: 'altro', testo: 'x' }, /nel frattempo/);
 d = await ok('valigia', { op: 'modifica', riga: 4, vecchio: "L'ombrello", testo: 'Cappello' }); assert.equal(d.valigia[3], 'Cappello');
 d = await ok('valigia', { op: 'elimina', riga: 4, vecchio: 'Cappello' }); assert.deepEqual(d.valigia, inizio.valigia);
-await no('valigia', { op: 'aggiungi', dopo: 3, testo: '' }, /vuoto/); console.log('ok valigia');
+await no('valigia', { op: 'aggiungi', dopo: 3, testo: '' }, /vuoto/); d = await ok('valigia', { op: 'categoria', testo: 'Nuova' }); assert.deepEqual(d.valigia.slice(-2), ['', 'Nuova']);
+await ok('valigia', { op: 'aggiungi', dopo: d.valigia.length, testo: 'Voce' }); await no('valigia', { op: 'categoria', testo: ' ' }, /vuoto/);
+for (const vecchio of ['Voce', 'Nuova', '']) { d = await leggi(); d = await ok('valigia', { op: 'elimina', riga: d.valigia.length, vecchio }); } assert.deepEqual(d.valigia, inizio.valigia); console.log('ok valigia');
 
 // spesa
 d = await ok('spesa', { vecchio: null, nuovo: { voce: 'Prova', importo: '12.5', stato: 'Prenotato', persone: ['Giulio', 'Elena'] } }); assert.deepEqual(d.spese.at(-1), ['Prova', 12.5, 'Prenotato', 'Giulio, Elena']);

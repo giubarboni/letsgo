@@ -56,6 +56,10 @@ function voce(s, v) {
   if (v) { const del = el('button', 'btn-testo', 'Elimina'); del.type = 'button'; del.onclick = () => invia({ op: 'elimina', riga: v.riga, vecchio: v.t }); az.prepend(del); }
   f.append(i, err, az); chiudi = modale(v ? s.nome : 'Aggiungi a ' + s.nome, f); i.focus();
 }
+// Nuova categoria: una scheda in più in fondo, vuota.
+function categoria() {
+  formModale('Aggiungi categoria', [['testo', 'Nome della categoria', 'text']], {}, ({ testo }) => scrivi('valigia', { op: 'categoria', testo }), null, ['testo']);
+}
 pagina(d => {
   d.sezioni = sezioni(d.valigia);
   const h = document.querySelector('.ptitle'), row = el('div', 'trow'), all = ibtn('Copia tutto', () => d.sezioni.map(testo).join('\n\n'), true);
@@ -65,8 +69,9 @@ pagina(d => {
     head.append(el('h2', '', s.nome), ibtn('Copia ' + s.nome, () => testo(s)));
     const ul = el('ul', 'list'), agg = aggiungi('Aggiungi', () => voce(s));
     s.voci.forEach(v => { const li = el('li'), b = el('button', '', v.t); b.type = 'button'; b.onclick = () => voce(s, v); li.append(b); ul.append(li); });
-    card.append(head, ul, agg); root.append(card);
+    card.append(head, ...(s.voci.length ? [ul] : [el('p', 'intro', 'Ancora niente qui.')]), agg); root.append(card);
   }
+  root.append(aggiungi('Aggiungi categoria', categoria));
 });
 </script>
 </body>

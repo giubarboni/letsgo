@@ -75,6 +75,11 @@ const AZIONI = {
   async valigia(db, r) { // op: aggiungi (dopo = riga dopo cui inserire), modifica o elimina (riga + vecchio = testo com'era)
     const testo = String(r.testo ?? '').trim();
     if (testo.length > 500) throw new Errore('Testo troppo lungo');
+    if (r.op === 'categoria') { // nuova sezione in fondo: riga vuota + titolo
+      if (!testo) throw new Errore('Testo vuoto');
+      const inFondo = t => db.prepare('INSERT INTO valigia (posizione, testo) SELECT COALESCE(MAX(posizione), 0) + 1, ? FROM valigia').bind(t);
+      return { sql: [inFondo(''), inFondo(testo)] };
+    }
     if (r.op === 'aggiungi') {
       if (!testo) throw new Errore('Testo vuoto');
       if (!Number.isInteger(r.dopo)) throw new Errore('Operazione non valida');
