@@ -35,7 +35,7 @@ function formModale(titolo, righe, dato, salva, elimina, obbligatori = []) {
   const f = el('form', 'modulo'), leggi = {}, err = el('p', 'err'), az = el('div', 'azioni'), ok = el('button', 'btn primario', 'Salva'), ann = el('button', 'btn-testo', 'Annulla'); let chiudi;
   const campo = ([k, nome, tipo]) => {
     if (tipo === 'persone') {
-      const w = el('div', 'persone'), cb = PERSONE.map(p => { const l = el('label', 'casella'), c = el('input'); c.type = 'checkbox'; c.checked = true; c.value = p; l.append(c, p); w.append(l); return c; });
+      const w = el('div', 'persone'), cb = PERSONE.map(p => { const l = el('label', 'casella'), c = el('input'); c.type = 'checkbox'; c.checked = !dato[k] || dato[k].includes(p); c.value = p; l.append(c, p); w.append(l); return c; });
       leggi[k] = () => cb.filter(c => c.checked).map(c => c.value); const b = el('div', 'gruppo'); b.append(el('span', '', nome), w); return b;
     }
     const l = el('label', '', nome), i = Array.isArray(tipo) ? el('select') : tipo === 'textarea' ? el('textarea') : el('input'), v = dato[k] ?? '';
