@@ -312,3 +312,32 @@ function moduloAlloggio(d, v, base = {}) {
     return scrivi('alloggio', { vecchio, nuovo: { tappa: dato.tappa, ...nuovo } }); // la tappa nota non è nel modulo
   }, null, ['tappa', 'arrivo', 'partenza']); // niente Elimina qui: il cestino sta sul blocco
 }
+
+// Quello che si vede solo aprendo la card: pagamenti, chi ha prenotato, scadenza, alternativa.
+const dettagliAlloggio = v => [
+  v.stato !== 'Da prenotare' && v.daPagare !== undefined && typeof v.prezzo === 'number' ? `Pagato ${EURO(v.pagato)} · Da pagare ${EURO(v.daPagare)}` : '',
+  v.chi ? `Prenotato da ${v.chi}` : '',
+  v.scadenza ? `Cancellazione gratuita fino al ${GIORNO(v.scadenza)}` : '',
+  v.alternativa?.length ? `In alternativa a ${v.alternativa.join(', ')}` : ''
+].filter(Boolean);
+const matitaAlloggio = () => { const b = el('button', 'stay-mod'); b.type = 'button'; b.setAttribute('aria-label', 'Modifica alloggio'); b.innerHTML = MATITA; return b; };
+// Scheda di un alloggio: la stessa nella pagina Dormire e nei blocchi notte della mappa. prima() gira prima di aprire il modulo.
+function schedaAlloggio(v, foto, d, prima) {
+  const nome = v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio da scegliere', a = el('article', v.fuori?.length ? 'stay troppo' : 'stay'), extra = dettagliAlloggio(v);
+  a.innerHTML = `
+    <div class="stay-top"><div class="stay-txt"><div class="stay-head"><span>${v.tappa}</span><div class="stay-actions"></div></div><b title="${nome}">${nome}</b><span>${INTERVALLO(v.da, v.a)}</span></div>
+    <div class="stay-photo"><span class="stato ${v.stato === 'Prenotato' ? 'ok' : ''}">${v.stato}</span>${foto ? `<img src="${foto}" alt="" loading="lazy">` : ''}</div></div>`;
+  const az = a.querySelector('.stay-actions'), m = matitaAlloggio(); m.onclick = () => { prima?.(); moduloAlloggio(d, v); }; az.append(m);
+  if (v.link) { // tutta la card porta all'annuncio; il titolo è il link vero (tastiera e lettori di schermo)
+    const l = el('a', '', nome); l.href = v.link; l.target = '_blank'; l.rel = 'noopener'; a.querySelector('b').replaceChildren(l); a.classList.add('link');
+    a.onclick = e => { if (!e.target.closest('a, button, .stay-more')) l.click(); };
+    const go = el('button', 'stay-mod'); go.type = 'button'; go.setAttribute('aria-label', 'Apri annuncio'); go.innerHTML = iconaSvg('m242-246-42-42 412-412H234v-60h480v480h-60v-378L242-246Z', 18); go.onclick = () => l.click(); az.append(go);
+  }
+  if (extra.length) { // chiusa resta solo l'essenziale
+    const piu = el('div', 'stay-more'), apri = el('button', 'btn stay-apri', 'Mostra dettagli'); piu.hidden = true; extra.forEach(t => piu.append(el('div', '', t)));
+    apri.type = 'button'; apri.setAttribute('aria-expanded', 'false');
+    apri.onclick = () => { piu.hidden = !piu.hidden; apri.setAttribute('aria-expanded', !piu.hidden); apri.textContent = piu.hidden ? 'Mostra dettagli' : 'Nascondi dettagli'; };
+    a.querySelector('.stay-txt').append(piu, apri);
+  }
+  return a;
+}

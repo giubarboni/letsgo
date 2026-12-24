@@ -105,3 +105,25 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Gen
 .modulo .altri[open] summary::before { content: '– '; }
 
 .btn.primario.pericolo { background: var(--errore); }
+
+/* Scheda alloggio (Dormire e blocchi notte) */
+.stay { position: relative; padding: 12px; border-radius: 18px; background: var(--card); }
+.stay-top { position: relative; display: flex; flex-direction: row-reverse; gap: 14px; } /* foto a sinistra, testo dopo */
+.stay-actions { display: flex; flex: none; gap: 6px; }
+.stay-actions .stay-mod { position: static; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.stay-txt { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; padding: 4px 0 0; line-height: 1.35; }
+.stay-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.stay-txt b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-width: 0; font-size: 17px; overflow-wrap: anywhere; } /* il nome dell'annuncio sta su due righe al massimo */
+.stay-txt b a { color: inherit; text-decoration: none; }
+.stay.link { cursor: pointer; }
+.stay-txt b a:focus-visible { text-decoration: underline; }
+.stay-txt span { display: block; color: var(--muted); font-size: 14px; }
+.stay-photo .stato { position: absolute; top: 8px; left: 8px; z-index: 1; background: var(--card); } /* il tag è quello di tutto il sito (stile.css), pieno perché sta sulla foto */
+.stay-photo .stato.ok { background: color-mix(in srgb, var(--ok) 35%, var(--card)); }
+.stay-txt .stay-apri { align-self: flex-start; height: 40px; margin-top: auto; } .stay-txt > span + .stay-apri, .stay-txt > .stay-more[hidden] + .stay-apri { margin-top: 16px; } /* bottone secondario: aspetto di .btn (stile.css) */
+.stay-photo { flex: 0 0 min(38%, 180px); min-height: 128px; position: relative; overflow: hidden; border-radius: 12px; background: var(--line); }
+.stay-photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.stay-mod { position: absolute; top: 20px; right: 20px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--bg) 92%, transparent); color: var(--ink); cursor: pointer; }
+.stay-more { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; font-size: 14px; } /* sta nella colonna del testo: la foto si allunga con lei */
+.stay-more[hidden] { display: none; }
+.stay.troppo { background: color-mix(in srgb, var(--avviso) 38%, var(--card)); }

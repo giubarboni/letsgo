@@ -73,13 +73,13 @@
   .blocco.alloggio { background: var(--sabbia); color: var(--ink); }
   hr.passaggio { border: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 9%, transparent); margin: 36px 0; }
   .bnotte { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
-  .blocco.alloggio .bacts { flex: none; }
-  .blocco.alloggio .bhead { flex-wrap: wrap; column-gap: 20px; }
-  .notti { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; margin: 12px 0 0; }
-  .notti.colonna { grid-template-columns: 1fr; gap: 0; }
-  .notti .blocco { margin: 0; min-width: 0; }
-  .notti.colonna .blocco { margin: 12px 0 0; }
-  .notti .blocco.alloggio[open] { grid-column: 1 / -1; } /* aperto, il blocco prende tutta la riga: foto e dati hanno bisogno di spazio */
+  .notti { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .corpo .stay { margin-top: 12px; }
+  .corpo .stay-photo { flex-basis: 112px; } /* pannello stretto: foto più piccola, il testo ha bisogno di spazio */
+  .corpo .stay-txt .stay-apri { margin-top: 0; padding-inline: 6px; white-space: nowrap; }
+  .stay-piede { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: auto; padding-top: 12px; }
+  .stay-piede .ib { flex: none; margin-left: auto; }
+  .riga[open] .stay:not(.troppo) { background: var(--notte-in-tappa); }
   .blocco.alloggio.vuoto { position: relative; transition: background .12s; } /* segnaposto: tutto il blocco è il bottone (::after lo copre), il cestino gli sta sopra */
   .bvuoto { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .bvuoto::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
@@ -92,23 +92,9 @@
   .bplus { display: grid; place-items: center; width: 22px; height: 22px; margin: 0 7px 0 0; }
   .blocco.alloggio.vuoto { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent); }
   .bicon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 10%, transparent); }
-  .bicon.miniatura { width: 72px; height: 72px; border-radius: 12px; overflow: hidden; background: var(--line); }
-  .bicon.miniatura img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .btxt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; }
-  .binline { font-size: 13px; color: var(--muted); }
-  .bsub { flex: 0 0 100%; margin-top: 2px; font-size: 13px; color: var(--muted); }
   .blocco .btn-testo { text-decoration: none; }
   .bmeta { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
-  .blocco.alloggio > summary { list-style: none; cursor: pointer; }
-  .blocco.alloggio > summary::-webkit-details-marker { display: none; }
-  .dett { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; } /* dati su due colonne, foto e bottone a tutta larghezza */
-  .dett .dato { flex-direction: column; justify-content: flex-start; gap: 2px; padding: 0; font-size: 15px; }
-  .dett .dato span:first-child { font-size: 13px; }
-  .dett .foto { grid-column: 1 / -1; grid-row: 1; margin: 0; }
-  .dett .btn { grid-column: 1 / -1; justify-self: start; margin-top: 2px; }
-  .blocco.alloggio .corpo { padding: 12px 0 0; }
-  .blocco.alloggio .corpo .btn { background: var(--bg); color: var(--ink); }
-  .blocco.alloggio .corpo .foto { display: block; width: 100%; border-radius: 10px; }
   .errore-box { margin: 0 0 16px; padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--errore) 14%, var(--bg)); color: var(--ink); font-size: 14px; }
   .errore-box b { color: var(--errore); }
   .errore-box .btn-testo { margin: 8px 16px 0 0; }
@@ -147,7 +133,6 @@
   .riga:not([open]):has(> summary:active) { background: color-mix(in srgb, var(--ink) 10%, transparent); }
   .riga[open] { background: var(--tappa-attiva); }
   .riga[open] .blocco.giorno { background: var(--blocco-chiaro); }
-  .riga[open] .blocco.alloggio:not(.vuoto) { background: var(--notte-in-tappa); } /* dentro la tappa aperta i blocchi si staccano dallo sfondo */
   .riga > summary { display: grid; grid-template-columns: 34px 1fr 22px; gap: 10px; align-items: start; padding: 18px 0; list-style: none; cursor: pointer; }
   .riga > summary::-webkit-details-marker { display: none; }
   .riga .chev { display: grid; place-items: center; align-self: center; width: 22px; height: 22px; margin-right: 2px; color: var(--muted); transition: transform .15s; }
@@ -375,7 +360,6 @@ const NOTTI = n => n ? `${n} ${n === 1 ? 'notte' : 'notti'}` : '';
 const CHEVRON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'; // freccia di blocchi e righe espandibili
 const CESTINO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
 const PIU_ICONA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>';
-const LINK_ESTERNO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>';
 const CALENDARIO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V8h16v13z"/></svg>';
 const ibtn = (svg, nome, fn, cls = '') => { const b = el('button', 'ib ' + cls); b.type = 'button'; b.setAttribute('aria-label', nome); b.innerHTML = svg; b.onclick = fn; return b; };
 const DEL = x => (/^(8|11) /.test(GIORNO(x)) ? 'dell’' : 'del ') + GIORNO(x); // "del 7 gen", "dell’8 gen"
@@ -412,10 +396,10 @@ function corpoTappa(t, box) {
   }
   const giu = bordo(voci.at(-1), false); if (giu) box.append(giu);
 }
-// Più alloggi nella stessa notte: affiancati (due colonne). Oltre due, il secondo posto è "Mostra tutti (N)": tocca e si aprono tutti in colonna.
+// Più alloggi nella stessa notte: uno sotto l'altro. Oltre due, al posto degli altri c'è "Mostra tutti (N)": tocca e si aprono tutti in colonna.
 function piuAlloggi(t, notte, vs, riapri, togli) {
-  const r = el('div', 'notti'), blocchi = vs.map((v, i) => bloccoNotte(t, notte, v, riapri, i ? null : togli)); // il cestino della notte solo sul primo
-  const tutti = () => { r.classList.add('colonna'); r.replaceChildren(...blocchi); };
+  const r = el('div', 'notti colonna'), blocchi = vs.map((v, i) => bloccoNotte(t, notte, v, riapri, i ? null : togli)); // il cestino della notte solo sul primo
+  const tutti = () => { r.replaceChildren(...blocchi); };
   if (vs.length === 2) { r.append(...blocchi); return r; }
   const m = segnaposto(`Mostra tutti (${vs.length})`, BED, tutti, `Mostra i ${vs.length} alloggi della notte ${DEL(notte)}`);
   m.querySelector('.bplus').innerHTML = CHEVRON; // freccia al posto del +
@@ -507,20 +491,13 @@ function bloccoNotte(t, notte, v, riapri, togli) {
     if (cest) b.firstChild.append(cest);
     return b;
   }
-  const nome = v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio';
-  const b = el('details', 'blocco alloggio'), h = el('summary', 'bhead'), az = el('div', 'bacts'); // ogni alloggio si apre: foto e dati dipendono da cosa c'è nel foglio, lo stato dice a che punto è
-  if (/^https:/.test(v.link || '')) { const sito = /airbnb/.test(v.link) ? 'Airbnb' : /booking/.test(v.link) ? 'Booking' : 'il sito'; az.append(ibtn(LINK_ESTERNO, 'Apri l’annuncio su ' + sito, () => open(v.link, '_blank', 'noopener'))); } // l'annuncio dove l'abbiamo visto
-  az.append(ibtn(MATITA, 'Modifica ' + nome, () => { riapri(); moduloAlloggio(D, v); }));
-  if (cest) az.append(cest);
-  az.querySelectorAll('.ib').forEach(x => x.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); })); // matita e cestino non aprono/chiudono il blocco
-  const ic = el('span', 'bicon'); ic.innerHTML = BED.replace(/(width|height)="14"/g, '$1="22"');
-  if (v.foto) { ic.classList.add('miniatura'); ic.innerHTML = ''; const m = new Image(); m.src = v.foto; m.alt = ''; m.loading = 'lazy'; ic.append(m); } // la foto in piccolo al posto del letto
-  const tx = el('div', 'btxt'); const info = infoAlloggio(v); tx.append(el('span', 'bdata', nome), el('span', 'binline', v.stato)); if (info) tx.append(el('div', 'bsub', info));
-  const lft = el('div', 'bnotte'); lft.append(ic, tx);
-  h.append(lft, az); b.append(h);
-  // come in sidebar: aprendo si vedono foto, date, prezzo, pagamenti, chi ha prenotato, cancellazione e il link all'annuncio
-  b.addEventListener('toggle', () => { if (b.open && !b.querySelector('.corpo')) { const c = el('div', 'corpo'); b.append(c); corpoAlloggio(v, c); } });
-  return b;
+  const s = schedaAlloggio(v, v.foto, D, riapri); // la stessa scheda della pagina Dormire
+  if (cest) { // in più, solo qui: togliere la notte, in basso a destra
+    const piede = el('div', 'stay-piede'), apri = s.querySelector('.stay-apri');
+    if (apri) piede.append(apri);
+    piede.append(cest); s.querySelector('.stay-txt').append(piede);
+  }
+  return s;
 }
 // Una notte a una tappa di passaggio: si toglie a chi dorme la notte prima o quella dopo (le notti del viaggio sono fisse).
 function notteAlPassaggio(nome, data) {
@@ -689,15 +666,6 @@ function riga(cls, icona, titolo, meta, nota, riempi, n) {
   s.append(ic, q, ch); d.append(s);
   d.addEventListener('toggle', () => { if (d.open) d.parentNode?.querySelectorAll(':scope > details.riga[open]').forEach(x => { if (x !== d) x.open = false; }); /* una sola riga aperta */ if (d.open && !d.querySelector('.corpo')) { const b = el('div', 'corpo'); d.append(b); riempi(b); } });
   return d;
-}
-// Sottotitolo del blocco notte (sempre visibile): date, prezzo e da pagare, chi ha prenotato, scadenza della cancellazione gratuita
-function infoAlloggio(v) {
-  const prezzo = typeof v.prezzo === 'number' ? EURO(v.prezzo) + (v.stato === 'Da prenotare' ? '' : v.daPagare > 0 ? (v.pagato > 0 ? ' · da pagare ' + EURO(v.daPagare) : ' · da pagare') : ' · pagato') : v.prezzo;
-  return [INTERVALLO(v.da, v.a), prezzo, v.chi && 'Prenotato da ' + v.chi, v.scadenza && 'Cancellazione gratuita fino al ' + GIORNO(v.scadenza)].filter(Boolean).join(' · ');
-}
-function corpoAlloggio(v, box) {
-  box.classList.add('dett');
-  if (v.foto) { const i = new Image(); i.className = 'foto'; i.src = v.foto; i.alt = ''; i.loading = 'lazy'; box.append(i); }
 }
 function elenco() {
   const lista = document.getElementById('list');
