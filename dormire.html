@@ -18,8 +18,9 @@
   /* Elenco: testo a sinistra, foto a destra. */
   .stays { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } /* minmax(0,…): senza, la colonna si allarga al contenuto e la card esce dallo schermo */
   .stay { position: relative; padding: 12px; border-radius: 18px; background: var(--card); }
-  .stay-top { display: flex; gap: 14px; }
-  .stay-txt { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; padding: 4px 0 0 4px; line-height: 1.35; }
+  .stay-top { position: relative; display: flex; flex-direction: row-reverse; gap: 14px; } /* foto a sinistra, testo dopo */
+  .stay-top .stay-mod { top: auto; right: 0; bottom: 0; background: color-mix(in srgb, var(--ink) 5%, transparent); } /* la matita sta in basso a destra: in alto c'è lo stato */
+  .stay-txt { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; padding: 4px 0 0; line-height: 1.35; }
   .stay-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .stay-txt b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-width: 0; font-size: 17px; overflow-wrap: anywhere; } /* il nome dell'annuncio sta su due righe al massimo */
   .stay-txt b a { color: inherit; text-decoration: none; }
@@ -70,7 +71,7 @@ function stay(v, c, d) {
   a.innerHTML = `
     <div class="stay-top"><div class="stay-txt"><div class="stay-head"><span>${v.tappa}</span><span class="stato ${STATO[v.stato] || ''}">${v.stato}</span></div><b title="${nome}">${nome}</b><span>${INTERVALLO(v.da, v.a)}</span></div>
     <div class="stay-photo">${foto ? `<img src="${foto}" alt="" loading="lazy">` : ''}</div></div>`;
-  const m = matita(); m.onclick = () => moduloAlloggio(d, v); a.append(m);
+  const m = matita(); m.onclick = () => moduloAlloggio(d, v); a.querySelector('.stay-top').append(m);
   if (v.link) { // tutta la card porta all'annuncio; il titolo è il link vero (tastiera e lettori di schermo)
     const l = el('a', '', nome); l.href = v.link; l.target = '_blank'; l.rel = 'noopener'; a.querySelector('b').replaceChildren(l); a.classList.add('link');
     a.onclick = e => { if (!e.target.closest('a, button, .stay-more')) l.click(); };
