@@ -54,7 +54,7 @@ function biglietto(riga, d) {
   const [, data, da, a, numero, oraP, oraA, stato, prezzo, linkCarta, linkInfo, bagagli, infoBagagli] = riga;
   const bus = isBus(riga), doc = bus ? 'Biglietto' : "Carta d'imbarco", t = el('section', bus ? 'ticket bus' : 'ticket'), logo = LOGHI[numero.slice(0, 2)] || 'loghi/placeholder.svg', bag = bagagli !== '' || infoBagagli;
   t.innerHTML = `
-    <div class="t-top"><div class="t-air">${bus ? '<span>Flibco</span>' : `<img src="${logo}" alt="">`}<span>${numero || (bus ? '' : 'Volo')}</span></div><div class="t-date">${GIORNO(data)}</div></div>
+    <div class="t-top"><div class="t-air"><img src="${bus ? 'loghi/flibco.svg' : logo}" alt="${bus ? 'Flibco' : ''}"><span>${numero || (bus ? '' : 'Volo')}</span></div><div class="t-date">${GIORNO(data)}</div></div>
     <div class="t-route">
       <div class="t-end"><div class="t-time">${oraP || '--:--'}</div><div class="t-city">${da}</div></div>
       <div class="t-mid"><i></i>${iconaSvg(bus ? BUS : ICONE.voli[0], 22)}<i></i></div>

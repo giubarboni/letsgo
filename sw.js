@@ -1,9 +1,9 @@
 // Funzionamento offline: pagine, dati, font e foto restano sul telefono.
 // Si risponde subito dalla copia salvata e intanto la si aggiorna: le novità arrivano all'apertura successiva.
-const CACHE = 'marocco-v147';
+const CACHE = 'marocco-v148';
 const BASE = ['./', 'index.html', 'voli.html', 'auto.html', 'dormire.html', 'valigia.html', 'budget.html', 'stile.css', 'nav.js', 'manifest.webmanifest',
   'dati/tappe.md',
-  'loghi/placeholder.svg', 'loghi/ryanair.svg', 'icone/favicon.svg', 'icone/favicon-32.png', 'foto/auto/1.png', 'foto/auto/2.png', 'font/GeneralSans-Variable.woff2'];
+  'loghi/placeholder.svg', 'loghi/ryanair.svg', 'loghi/flibco.svg', 'icone/favicon.svg', 'icone/favicon-32.png', 'foto/auto/1.png', 'foto/auto/2.png', 'font/GeneralSans-Variable.woff2'];
 
 // All'installazione solo l'essenziale (poco peso: se la rete cade a metà, il sito non resta senza funzione offline).
 self.addEventListener('install', e => e.waitUntil(
