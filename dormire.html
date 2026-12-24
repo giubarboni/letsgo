@@ -27,10 +27,6 @@
   .stay-txt b a { color: inherit; text-decoration: none; }
   .stay.link { cursor: pointer; }
   .stay-txt b a:focus-visible { text-decoration: underline; }
-  @media (hover: hover) { /* col mouse la freccia compare al passaggio sulla card; al tocco resta visibile */
-    .stay .stay-go { opacity: 0; }
-    .stay:hover .stay-go, .stay .stay-go:focus-visible { opacity: 1; }
-  }
   .stay-txt span { display: block; color: var(--muted); font-size: 14px; }
   .stay-photo .stato { position: absolute; top: 8px; left: 8px; z-index: 1; background: var(--card); } /* il tag è quello di tutto il sito (stile.css), pieno perché sta sulla foto */
   .stay-photo .stato.ok { background: color-mix(in srgb, var(--ok) 35%, var(--card)); }
@@ -79,7 +75,7 @@ function stay(v, c, d) {
   if (v.link) { // tutta la card porta all'annuncio; il titolo è il link vero (tastiera e lettori di schermo)
     const l = el('a', '', nome); l.href = v.link; l.target = '_blank'; l.rel = 'noopener'; a.querySelector('b').replaceChildren(l); a.classList.add('link');
     a.onclick = e => { if (!e.target.closest('a, button, .stay-more')) l.click(); };
-    const go = el('button', 'stay-mod stay-go'); go.type = 'button'; go.setAttribute('aria-label', 'Apri annuncio'); go.innerHTML = iconaSvg(GO, 18); go.onclick = () => l.click(); az.append(go);
+    const go = el('button', 'stay-mod'); go.type = 'button'; go.setAttribute('aria-label', 'Apri annuncio'); go.innerHTML = iconaSvg(GO, 18); go.onclick = () => l.click(); az.append(go);
   }
   if (extra.length) { // chiusa resta solo l'essenziale
     const piu = el('div', 'stay-more'), apri = el('button', 'btn stay-apri', 'Mostra dettagli'); piu.hidden = true; extra.forEach(t => piu.append(el('div', '', t)));
