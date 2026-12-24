@@ -38,7 +38,7 @@
   .stay-photo { flex: 0 0 min(38%, 180px); min-height: 128px; position: relative; overflow: hidden; border-radius: 12px; background: var(--line); }
   .stay-photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
   .stay-mod { position: absolute; top: 20px; right: 20px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--bg) 92%, transparent); color: var(--ink); cursor: pointer; }
-  .stay-more { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding: 0 4px 4px; font-size: 14px; color: var(--muted); }
+  .stay-more { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; font-size: 14px; } /* sta nella colonna del testo: la foto si allunga con lei */
   .stay-more[hidden] { display: none; }
   .stay.troppo { background: color-mix(in srgb, var(--avviso) 38%, var(--card)); }
   .banner { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; padding: 8px 12px 8px 8px; border-radius: 14px; background: color-mix(in srgb, var(--avviso) 45%, transparent); color: var(--ink); font-size: 14px; font-weight: 600; }
@@ -85,7 +85,7 @@ function stay(v, c, d) {
     const piu = el('div', 'stay-more'), apri = el('button', 'btn stay-apri', 'Mostra dettagli'); piu.hidden = true; extra.forEach(t => piu.append(el('div', '', t)));
     apri.type = 'button'; apri.setAttribute('aria-expanded', 'false');
     apri.onclick = () => { piu.hidden = !piu.hidden; apri.setAttribute('aria-expanded', !piu.hidden); apri.textContent = piu.hidden ? 'Mostra dettagli' : 'Nascondi dettagli'; };
-    a.querySelector('.stay-txt').append(apri); a.append(piu);
+    a.querySelector('.stay-txt').append(piu, apri);
   }
   return a;
 }
