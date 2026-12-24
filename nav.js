@@ -30,7 +30,7 @@ async function scrivi(azione, dati) {
 const PERSONE = ['Giulio', 'Elena', 'Giada', 'Lollo'];
 // Modulo in finestra, uguale per tutte le schede. righe: [chiave, nome, tipo] oppure due insieme (stessa riga); tipo = text, url, date, number, time, textarea,
 // { altri: 'titolo', righe: [...] } (sezione chiusa), 'persone' (caselle, valore = lista) o una lista di scelte (menu). salva(valori) ed elimina() tornano una promessa: se falliscono, l'errore si legge nel modulo.
-function formModale(titolo, righe, dato, salva, elimina, obbligatori = []) {
+function formModale(titolo, righe, dato, salva, elimina, obbligatori = [], domanda = ['Eliminare definitivamente?', 'Se vuoi solo tenerne traccia, usa lo stato Cancellato.']) {
   const f = el('form', 'modulo'), leggi = {}, err = el('p', 'err'), az = el('div', 'azioni'), ok = el('button', 'btn primario', 'Salva'), ann = el('button', 'btn-testo', 'Annulla'); let chiudi;
   const campo = ([k, nome, tipo]) => {
     if (tipo === 'persone') {
@@ -52,7 +52,7 @@ function formModale(titolo, righe, dato, salva, elimina, obbligatori = []) {
     catch (x) { err.textContent = x.message === 'Failed to fetch' ? 'Serve la rete per salvare' : x.message; b.forEach(y => y.disabled = false); ok.textContent = 'Salva'; }
   };
   f.onsubmit = e => { e.preventDefault(); vai(() => salva(Object.fromEntries(Object.entries(leggi).map(([k, g]) => [k, g()])))); };
-  if (elimina) { const del = el('button', 'btn-testo', 'Elimina'); del.type = 'button'; del.onclick = async () => { if (await conferma('Eliminare definitivamente?', 'Se vuoi solo tenerne traccia, usa lo stato Cancellato.')) vai(elimina); }; del.style.marginRight = 'auto'; az.prepend(del); }
+  if (elimina) { const del = el('button', 'btn-testo', 'Elimina'); del.type = 'button'; del.onclick = async () => { if (await conferma(...domanda)) vai(elimina); }; del.style.marginRight = 'auto'; az.prepend(del); }
   f.append(err, az); chiudi = modale(titolo, f);
 }
 

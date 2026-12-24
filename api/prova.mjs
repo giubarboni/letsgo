@@ -18,7 +18,12 @@ d = await ok('valigia', { op: 'modifica', riga: 4, vecchio: "L'ombrello", testo:
 d = await ok('valigia', { op: 'elimina', riga: 4, vecchio: 'Cappello' }); assert.deepEqual(d.valigia, inizio.valigia);
 await no('valigia', { op: 'aggiungi', dopo: 3, testo: '' }, /vuoto/); d = await ok('valigia', { op: 'categoria', testo: 'Nuova' }); assert.deepEqual(d.valigia.slice(-2), ['', 'Nuova']);
 await ok('valigia', { op: 'aggiungi', dopo: d.valigia.length, testo: 'Voce' }); await no('valigia', { op: 'categoria', testo: ' ' }, /vuoto/);
-for (const vecchio of ['Voce', 'Nuova', '']) { d = await leggi(); d = await ok('valigia', { op: 'elimina', riga: d.valigia.length, vecchio }); } assert.deepEqual(d.valigia, inizio.valigia); console.log('ok valigia');
+d = await leggi(); await no('valigia', { op: 'eliminaCategoria', riga: d.valigia.length, vecchio: 'Voce' }, /non valida/);
+d = await ok('valigia', { op: 'eliminaCategoria', riga: d.valigia.length - 1, vecchio: 'Nuova' }); assert.deepEqual(d.valigia, inizio.valigia);
+{ const n = inizio.valigia.indexOf('', 1) + 2, nome = inizio.valigia[n - 1], fine = inizio.valigia.indexOf('', n); // una categoria in mezzo
+  d = await ok('valigia', { op: 'eliminaCategoria', riga: n, vecchio: nome }); assert.deepEqual(d.valigia, inizio.valigia.toSpliced(n - 1, fine - n + 2));
+  console.log('ok categoria eliminata'); }
+for (const vecchio of []) { d = await leggi(); d = await ok('valigia', { op: 'elimina', riga: d.valigia.length, vecchio }); } inizio.valigia = (await leggi()).valigia; console.log('ok valigia');
 
 // spesa
 d = await ok('spesa', { vecchio: null, nuovo: { voce: 'Prova', importo: '12.5', stato: 'Prenotato', persone: ['Giulio', 'Elena'] } }); assert.deepEqual(d.spese.at(-1), ['Prova', 12.5, 'Prenotato', 'Giulio, Elena']);

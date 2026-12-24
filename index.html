@@ -20,7 +20,6 @@
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   h1 { font-size: 32px; margin: 0; }
   /* Mobile: il titolo sta sulla mappa, nella stessa posizione di quello delle altre pagine */
-  .mtitle { display: none; position: fixed; z-index: 4; top: calc(env(safe-area-inset-top) + 16px); left: 16px; pointer-events: none; }
   .zoom { position: fixed; inset: 0; overflow: clip; background: var(--sea); touch-action: none; cursor: grab; }
   .zstage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
   .zstage svg { display: block; max-width: none; }
@@ -36,8 +35,7 @@
     .panel { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; height: calc(100vh - env(safe-area-inset-top) - 8px); height: calc(100dvh - env(safe-area-inset-top) - 8px); border-radius: 16px 16px 0 0; transform: translateY(var(--y, 60%)); transition: transform .25s ease; }
     .panel.drag { transition: none; }
     .phead { padding: 12px 24px; touch-action: none; cursor: grab; }
-    .panel h1 { display: none; }
-    .mtitle { display: block; }
+    .panel h1 { margin: 12px 0 0; } /* sta sotto l'handle: anche col pannello tutto giù resta sopra la navbar (snaps usa l'altezza di .phead) */
     .grab { display: block; margin: 0 auto; }
     .plist { padding-bottom: calc(var(--nav) + 8px); } /* il pannello arriva fino al bordo: la navbar in basso ne copre l'ultima parte */
     }
@@ -178,7 +176,6 @@
 </head>
 <body data-page="mappa">
 <div class="zoom"><div class="zstage"><svg id="map" viewBox="-860 -440 7860 9600" role="img" aria-label="Mappa dell'itinerario in Marocco"></svg></div></div>
-<h1 class="mtitle">Tappe</h1>
 <button class="nuova" id="nuova" type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>Aggiungi tappa</button>
 <button class="locate" id="locate" type="button" aria-label="Mostra dove sono"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M21 3L3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z"/></svg></button>
 <div class="side">

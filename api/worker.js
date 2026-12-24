@@ -99,6 +99,14 @@ const AZIONI = {
       return { sql: [db.prepare('UPDATE valigia SET posizione = posizione + 1 WHERE posizione > ?').bind(r.dopo), db.prepare('INSERT INTO valigia (posizione, testo) VALUES (?, ?)').bind(r.dopo + 1, testo)] };
     }
     const prima = await trova(db, 'valigia', { posizione: r.riga, testo: r.vecchio }, TARDI('La lista è cambiata'));
+    if (r.op === 'eliminaCategoria') { // il titolo (la riga data), le sue voci e la riga vuota che la separa
+      const righe = (await db.prepare('SELECT * FROM valigia ORDER BY posizione').all()).results, i = righe.findIndex(x => x.id === prima.id);
+      if (!prima.testo || (i > 0 && righe[i - 1].testo)) throw new Errore('Operazione non valida');
+      let a = i, b = righe.findIndex((x, k) => k > i && !x.testo);
+      if (b < 0) { b = righe.length - 1; if (a > 0) a--; } // era l'ultima: se ne va la riga vuota che la precede
+      const via = righe.slice(a, b + 1);
+      return { prima: via, sql: [...via.map(x => cancella(db, 'valigia', x.id)), db.prepare('UPDATE valigia SET posizione = posizione - ? WHERE posizione > ?').bind(via.length, righe[b].posizione)] };
+    }
     if (r.op === 'elimina') return { prima, sql: [cancella(db, 'valigia', prima.id), db.prepare('UPDATE valigia SET posizione = posizione - 1 WHERE posizione > ?').bind(prima.posizione)] };
     if (r.op === 'modifica' && testo) return { prima, sql: [aggiorna(db, 'valigia', prima.id, { testo })] };
     throw new Errore('Operazione non valida');
