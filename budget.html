@@ -45,7 +45,7 @@ pagina(d => {
   // Totale = tutto quello che si prevede di spendere; prenotato = la parte già con stato Prenotato (i cancellati contano per quanto non restituito)
   const perso = somma(A.cancellati, v => v.pagato);
   const cat = [
-    ['Voli', somma(d.voli, v => v[8]), somma(d.voli.filter(v => v[7] === 'Prenotato'), v => v[8])],
+    ['Voli e bus', somma(d.voli, v => v[8]), somma(d.voli.filter(v => v[7] === 'Prenotato'), v => v[8])],
     ['Alloggi', somma(A.attivi, v => v.prezzo) + perso, somma(A.attivi.filter(v => v.stato === 'Prenotato'), v => v.prezzo) + perso],
     ['Auto', somma(d.auto, a => a[2]), somma(d.auto.filter(a => a[3] === 'Prenotato'), a => a[2])],
     ['Altre spese', somma(spese, s => s[1] * nP(s)), somma(spese.filter(s => s[2] === 'Prenotato'), s => s[1] * nP(s))]
