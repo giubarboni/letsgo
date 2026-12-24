@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LetsGo">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><!-- come app sulla Home: la pagina va sotto la barra di stato -->
-<title>Voli — LetsGo</title>
+<title>Viaggio — LetsGo</title>
 <link rel="stylesheet" href="stile.css">
 <style>
   /* Biglietto: parte alta con compagnia, data, tratta; sotto, dopo la linea tratteggiata con le due tacche, bagagli, prezzo e bottoni. */
@@ -38,9 +38,6 @@
   .t-stub .btn { padding: 9px 12px; font-size: 13px; }
   .t-stub .stato { display: inline-flex; align-items: center; padding: 0 12px; height: 28px; font-size: 13px; line-height: 1; } /* altezza fissa e label centrata: con line-height alto il testo saliva */
   .chi { margin: 24px 0 12px; font-size: 18px; }
-  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 12px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
-  .tabs button { padding: 8px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; }
-  .tabs button[aria-selected="true"] { background: var(--card); color: var(--ink); }
   .bus .t-mid svg { transform: none; }
 </style>
 </head>
@@ -107,11 +104,10 @@ function modulo(d, riga) {
   const vecchio = riga ? { volo: riga[0], data: riga[1], numero: riga[4], passeggero: riga[13] } : null;
   formModale(riga ? 'Modifica biglietto' : 'Aggiungi biglietto', righe, dato, nuovo => scrivi('volo', { vecchio, nuovo }), riga && (() => scrivi('volo', { vecchio, nuovo: null })), ['data', 'da', 'a']);
 }
-let scelta = 'Tutti', scheda = 'Voli'; // chip e tab scelte: restano quando la pagina si ridisegna
+const schedaDaIndirizzo = () => location.hash === '#bus' ? 'Bus' : 'Voli';
+let scelta = 'Tutti', scheda = schedaDaIndirizzo(); // chip e tab scelte: restano quando la pagina si ridisegna
 const disegnaPagina = d => {
-  const tabs = el('div', 'tabs'); tabs.setAttribute('role', 'tablist');
-  for (const n of ['Voli', 'Bus']) { const b = el('button', '', n); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', n === scheda); b.onclick = () => { scheda = n; root.replaceChildren(...root.querySelectorAll('.ptitle')); disegnaPagina(d); }; tabs.append(b); }
-  root.append(tabs);
+  root.append(tabViaggio(scheda));
   aggiungiNelTitolo(aggiungi(scheda === 'Bus' ? 'Aggiungi bus' : 'Aggiungi volo', () => modulo(d)));
   // Un biglietto per persona: tab di chip ("Tutti" + una per passeggero); le righe senza nome vanno sotto "Tutti"
   const per = {};
@@ -132,6 +128,10 @@ const disegnaPagina = d => {
   root.append(barra, lista); mostra();
 };
 pagina(disegnaPagina);
+addEventListener('hashchange', async () => { // Voli ↔ Bus senza ricaricare
+  scheda = schedaDaIndirizzo(); const d = await viaggio(); let salvati; try { salvati = JSON.parse(localStorage.getItem('viaggio')); } catch {}
+  root.replaceChildren(...root.querySelectorAll('.ptitle')); disegnaPagina(salvati || d);
+});
 addEventListener('resize', tacche);
 </script>
 </body>

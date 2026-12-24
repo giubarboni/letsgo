@@ -1,5 +1,5 @@
 // Parti comuni a tutte le pagine: dati dal foglio, navbar, funzionamento offline.
-const PAGES = [['mappa', 'index.html', 'Mappa'], ['voli', 'voli.html', 'Voli'], ['auto', 'auto.html', 'Auto'], ['dormire', 'dormire.html', 'Dormire'], ['valigia', 'valigia.html', 'Valigia'], ['budget', 'budget.html', 'Budget']];
+const PAGES = [['mappa', 'index.html', 'Mappa'], ['voli', 'voli.html', 'Viaggio'], ['auto', 'auto.html', 'Auto'], ['dormire', 'dormire.html', 'Dormire'], ['budget', 'budget.html', 'Budget']];
 const cur = document.body.dataset.page;
 
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -257,6 +257,14 @@ document.body.prepend(navbar);
 if (cur !== 'mappa') document.querySelector('.page').prepend(el('h1', 'ptitle', PAGES.find(p => p[0] === cur)[2]));
 
 const root = document.getElementById('root');
+// Tab della sezione Viaggio: Voli e Bus stanno in voli.html (il cancelletto dice quale), la Valigia in valigia.html.
+const tabViaggio = attiva => {
+  const t = el('nav', 'tabs'); t.setAttribute('aria-label', 'Viaggio');
+  for (const [n, href] of [['Voli', 'voli.html#voli'], ['Bus', 'voli.html#bus'], ['Valigia', 'valigia.html']]) {
+    const a = el('a', '', n); a.href = href; if (n === attiva) a.setAttribute('aria-current', 'page'); t.append(a);
+  }
+  return t;
+};
 // Bottone "+ Aggiungi …" (testo blu); nelPannello = nel titolo della pagina, a destra (si rimpiazza quando la pagina si ridisegna)
 const MATITA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
 const aggiungi = (label, click) => { const b = el('button', 'btn-testo'); b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>'; b.append(label); b.onclick = click; return b; };

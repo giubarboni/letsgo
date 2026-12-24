@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LetsGo">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><!-- come app sulla Home: la pagina va sotto la barra di stato -->
-<title>Valigia — LetsGo</title>
+<title>Viaggio — LetsGo</title>
 <link rel="stylesheet" href="stile.css">
 <style>
   .list { margin: 0 0 14px; padding-left: 18px; font-size: 14px; }
@@ -28,7 +28,7 @@
   .ibtn:active { background: color-mix(in srgb, var(--ink) 16%, transparent); }
 </style>
 </head>
-<body data-page="valigia">
+<body data-page="voli">
 <main class="page" id="root"></main>
 <script src="nav.js"></script>
 <script>
@@ -59,7 +59,7 @@ function voce(s, v) {
 pagina(d => {
   d.sezioni = sezioni(d.valigia);
   const h = document.querySelector('.ptitle'), row = el('div', 'trow'), all = ibtn('Copia tutto', () => d.sezioni.map(testo).join('\n\n'), true);
-  h.replaceWith(row); row.append(h, all);
+  h.replaceWith(row); row.append(h, all); root.append(tabViaggio('Valigia'));
   for (const s of d.sezioni) {
     const card = el('section', 'card'), head = el('div', 'chead');
     head.append(el('h2', '', s.nome), ibtn('Copia ' + s.nome, () => testo(s)));
