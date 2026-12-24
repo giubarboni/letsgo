@@ -17,5 +17,5 @@ const out = [
   ...d.valigia.map((t, i) => riga('valigia', 'posizione,testo', [i + 1, t]))
 ];
 writeFileSync(new URL('dati.sql', import.meta.url), out.join('\n') + '\n');
-writeFileSync(new URL('dati.json', import.meta.url), JSON.stringify(d)); // per il confronto (prova.mjs)
+writeFileSync(new URL('dati.json', import.meta.url), JSON.stringify({ ...d, passaggi: d.passaggi ?? [] })); // per il confronto (prova.mjs)
 console.log(out.length, 'righe');

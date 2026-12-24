@@ -62,6 +62,13 @@ const vero = inizio.alloggi.find(r => /airbnb/.test(r[2])); // annuncio vero: no
 d = await ok('alloggio', { vecchio: null, nuovo: { ...a, struttura: '', link: vero[2] } }); const n = d.alloggi.at(-1); console.log('   annuncio:', n[1], '|', n[12].slice(0, 60));
 await ok('alloggio', { vecchio: ka(n[1]), nuovo: null }); console.log('ok alloggio');
 
+// tappa di passaggio
+const p = { data: inizio.giorni[3][0], nome: 'Volubilis' };
+d = await ok('passaggio', { op: 'aggiungi', ...p, coordinate: '34.0734,-5.5553' }); assert.deepEqual(d.passaggi, [[p.data, p.nome]]); assert.equal(d.coordinate.Volubilis, '34.0734,-5.5553');
+await no('passaggio', { op: 'aggiungi', ...p, coordinate: '1,1' }, /già/); await no('passaggio', { op: 'aggiungi', ...p, nome: '<b>', coordinate: '1,1' }, /non valido/);
+await no('passaggio', { op: 'aggiungi', data: '2020-01-01', nome: 'X', coordinate: '1,1' }, /fuori/); await no('passaggio', { op: 'aggiungi', ...p, nome: 'X', coordinate: 'qui' }, /Posizione/);
+d = await ok('passaggio', { op: 'elimina', ...p }); assert.deepEqual(d.passaggi, []); delete d.coordinate.Volubilis; assert.deepEqual(d, inizio); console.log('ok passaggio');
+
 for (const x of ['fetch', 'constructor', 'toString']) await no(x, {}, /sconosciuta/);
 await no('alloggio', {}, /non valida/); assert.match((await (await fetch(API, { method: 'POST', body: '{' })).json()).errore, /non valida/);
-assert.deepEqual(await leggi(), inizio); console.log('TUTTO OK: dati finali uguali a quelli di partenza');
+const fine = await leggi(); delete fine.coordinate.Volubilis; assert.deepEqual(fine, inizio); console.log('TUTTO OK: dati finali uguali a quelli di partenza');

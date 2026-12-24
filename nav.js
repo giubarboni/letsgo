@@ -68,19 +68,35 @@ const TIPI = { 'Natura': 'nat', 'Città / cultura': 'city', 'Costa': 'coast', 'T
 function tappe(d) {
   const out = [];
   out.vuoti = []; // giorni svuotati (senza tappa): una notte senza dove dormire è un errore da segnalare
-  for (const [data, nome, tipo, guida, cosa, dorm, stato, link, prezzo] of d.giorni) {
+  // Tappe di passaggio aggiunte dal sito: prima della tappa del giorno se quel giorno ci si arriva a dormire, se no dopo.
+  const righe = [...d.giorni], notteDi = x => { const r = d.giorni.find(g => g[0] === x); return r ? slug(r[5] || r[1] || '') : ''; };
+  for (const [data, nome] of d.passaggi || []) {
+    let i = righe.findIndex(r => r[0] === data && !r.pass); if (i < 0) continue;
+    const r = righe[i], arriva = r[1] && slug(r[1]) !== notteDi(DOPO(data, -1)) && slug(r[1]) === notteDi(data);
+    if (!arriva) do i++; while (righe[i]?.pass && righe[i][0] === data);
+    righe.splice(i, 0, Object.assign([data, nome, '', '', '', '', '', '', ''], { pass: true }));
+  }
+  // Gita da dove si resta a dormire (stesso posto la notte prima e quella dopo): il percorso ci torna.
+  for (const data of new Set((d.passaggi || []).map(p => p[0]))) {
+    const base = notteDi(data), i = righe.findLastIndex(r => r.pass && r[0] === data);
+    if (i < 0 || !base || base !== notteDi(DOPO(data, -1))) continue;
+    const r = d.giorni.find(g => g[0] === data);
+    righe.splice(i + 1, 0, Object.assign([data, r[5] || r[1], '', '', '', '', '', '', ''], { pass: true, ritorno: true }));
+  }
+  for (const riga of righe) {
+    const [data, nome, tipo, guida, cosa, dorm, stato, link, prezzo] = riga;
     if (!nome) { if (!dorm) out.vuoti.push({ data, notte: data < d.viaggio.ritorno }); continue; }
     let t = out.at(-1);
     if (!t || t.nome !== nome) out.push(t = { n: out.length + 1, nome, slug: slug(nome), tipo: TIPI[tipo] || 'city', guida, ll: (d.coordinate[nome] || '').split(',').map(Number), giorni: [], notti: 0 });
-    const notte = data < d.viaggio.ritorno; // l'ultimo giorno non ha notte
-    t.giorni.push({ data, cosa, dorm, stato, link, prezzo, notte });
+    const notte = !riga.pass && data < d.viaggio.ritorno; // l'ultimo giorno non ha notte
+    t.giorni.push({ data, cosa, dorm, stato, link, prezzo, notte, pass: riga.pass });
   }
   // Notti per il segnaposto sulla mappa: ogni notte va al posto dove si dorme ("Dormiamo a", vuoto = la tappa del giorno).
   // Se il posto ricorre (Marrakech), alla sua ultima tappa iniziata entro quella data. Una tappa senza notti è "di passaggio".
   out.forEach(t => t.date = []);
   for (const r of d.giorni) {
     if (r[0] >= d.viaggio.ritorno || !(r[5] || r[1])) continue;
-    const c = out.filter(t => t.slug === slug(r[5] || r[1])), t = c.filter(t => t.giorni[0].data <= r[0]).at(-1) || c[0] || out.find(t => t.giorni.some(g => g.data === r[0]));
+    const c = out.filter(t => t.slug === slug(r[5] || r[1])), t = c.filter(t => t.giorni[0].data <= r[0]).at(-1) || c[0] || out.find(t => t.giorni.some(g => g.data === r[0] && !g.pass));
     t?.date.push(r[0]);
   }
   out.forEach(t => t.date.sort());
@@ -92,7 +108,7 @@ function tappe(d) {
   }
   // errore: la tappa che precede una notte vuota (o la prima, se la notte vuota è all'inizio) si colora di rosso
   const err = new Set(soste(d).filter(s => s.errore).flatMap(s => s.date)); // rosso: il segnaposto che ha le notti della sosta in errore
-  for (const t of out) t.errore = t.date.some(x => err.has(x));
+  for (const t of out) { t.errore = t.date.some(x => err.has(x)); t.aggiunta = t.giorni.some(g => g.pass); }
   return out;
 }
 // Soste: notti di fila nello stesso posto. Le notti sono fisse (i voli lo sono), i giorni stanno tra due notti:

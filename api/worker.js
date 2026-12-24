@@ -22,9 +22,9 @@ const notti = (da, a) => Math.round((Date.parse(a) - Date.parse(da)) / 864e5);
 // ---------- Lettura: la forma è quella di datiViaggio() nello script (righe = liste, nell'ordine delle colonne del foglio)
 async function dati(db) {
   const q = s => db.prepare(s);
-  const [v, t, g, al, vo, au, sp, va] = (await db.batch([q('SELECT * FROM viaggio'), q('SELECT * FROM tappe ORDER BY id'), q('SELECT * FROM giorni ORDER BY data'),
+  const [v, t, g, al, vo, au, sp, va, pa] = (await db.batch([q('SELECT * FROM viaggio'), q('SELECT * FROM tappe ORDER BY id'), q('SELECT * FROM giorni ORDER BY data'),
     q('SELECT * FROM alloggi ORDER BY id'), q('SELECT * FROM voli ORDER BY id'), q('SELECT * FROM auto ORDER BY id'), q('SELECT * FROM spese ORDER BY id'),
-    q('SELECT testo FROM valigia ORDER BY posizione')])).map(r => r.results);
+    q('SELECT testo FROM valigia ORDER BY posizione'), q('SELECT data, nome FROM passaggi ORDER BY id')])).map(r => r.results);
   const w = v[0], righe = (x, k) => x.map(r => COL[k].map(c => r[c] ?? '')), giorniViaggio = notti(w.partenza, w.ritorno);
   return {
     viaggio: w,
@@ -36,7 +36,8 @@ async function dati(db) {
     valigia: va.map(x => x.testo),
     // idem: notti dopo la partenza, da pagare dopo il pagato
     alloggi: righe(al, 'alloggi').map(r => [...r.slice(0, 5), notti(r[3], r[4]), ...r.slice(5, 8), typeof r[6] === 'number' ? r[6] - (Number(r[7]) || 0) : '', ...r.slice(8)]),
-    spese: righe(sp, 'spese')
+    spese: righe(sp, 'spese'),
+    passaggi: pa.map(x => [x.data, x.nome])
   };
 }
 
@@ -72,6 +73,18 @@ const cambia = (db, tab, prima, n) => !n ? cancella(db, tab, prima.id) : prima ?
 
 // ---------- Azioni: ognuna rende { sql: istruzioni da eseguire insieme, prima: righe com'erano }
 const AZIONI = {
+  async passaggio(db, r) { // tappa di passaggio aggiunta dal sito: op aggiungi (data, nome, coordinate "lat,lon") o elimina (data, nome)
+    const nome = String(r.nome ?? '').trim(), data = String(r.data ?? '');
+    if (r.op === 'elimina') { const prima = await trova(db, 'passaggi', { data, nome }, TARDI('Questa tappa è cambiata')); return { prima, sql: [cancella(db, 'passaggi', prima.id)] }; }
+    if (r.op !== 'aggiungi') throw new Errore('Operazione non valida');
+    if (!nome || nome.length > 80 || /[<>"&]/.test(nome)) throw new Errore('Nome della tappa non valido');
+    if (!await db.prepare('SELECT 1 FROM giorni WHERE data = ?').bind(data).first()) throw new Errore('La data è fuori dal viaggio');
+    if (await db.prepare('SELECT 1 FROM passaggi WHERE data = ? AND nome = ?').bind(data, nome).first()) throw new Errore('Questa tappa c’è già in quel giorno');
+    const c = String(r.coordinate ?? '');
+    if (!/^-?\d{1,2}(\.\d+)?,-?\d{1,3}(\.\d+)?$/.test(c)) throw new Errore('Posizione non valida');
+    return { sql: [db.prepare('INSERT OR IGNORE INTO tappe (nome, coordinate) VALUES (?, ?)').bind(nome, c), inserisci(db, 'passaggi', { data, nome })] };
+  },
+
   async valigia(db, r) { // op: aggiungi (dopo = riga dopo cui inserire), modifica o elimina (riga + vecchio = testo com'era)
     const testo = String(r.testo ?? '').trim();
     if (testo.length > 500) throw new Errore('Testo troppo lungo');

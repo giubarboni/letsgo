@@ -43,6 +43,11 @@
     }
   .locate { position: fixed; z-index: 6; top: 16px; right: 16px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--ink); box-shadow: 0 4px 16px rgba(60, 45, 20, .18); cursor: pointer; }
   .locate[hidden] { display: none; }
+  .nuova { position: fixed; z-index: 4; top: 16px; right: 68px; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 16px 0 12px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; box-shadow: 0 4px 16px rgba(60, 45, 20, .18); cursor: pointer; }
+  @media (max-width: 700px) { .nuova { top: calc(env(safe-area-inset-top) + 12px); right: 64px; } }
+  .opzione span { display: block; font-size: 13px; color: var(--muted); }
+  .opzione[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--tappa); }
+  .togli-tappa { margin-top: 12px; }
   @media (max-width: 700px) { .locate { top: calc(env(safe-area-inset-top) + 12px); right: 12px; } }
   .blocco { margin: 12px 0 0; padding: 18px 16px; border-radius: 14px; background: var(--card); }
   .bhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -174,6 +179,7 @@
 <body data-page="mappa">
 <div class="zoom"><div class="zstage"><svg id="map" viewBox="-860 -440 7860 9600" role="img" aria-label="Mappa dell'itinerario in Marocco"></svg></div></div>
 <h1 class="mtitle">Tappe</h1>
+<button class="nuova" id="nuova" type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>Aggiungi tappa</button>
 <button class="locate" id="locate" type="button" aria-label="Mostra dove sono"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M21 3L3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z"/></svg></button>
 <div class="side">
 <aside class="panel drag">
@@ -454,6 +460,11 @@ async function spostaNotte(o, tit, torna) {
   if (note.length && !await conferma(tit, note.join(' '), 'Sposta')) return;
   try { sessionStorage.setItem('riapri', torna); } catch {}
   (async () => {
+    // chi perde l'ultima notte e non ha giorni suoi resta comunque sulla mappa, come tappa di passaggio
+    if (o.da?.notti === 1 && D.coordinate[o.da.nome] && !D.giorni.some(r => slug(r[1] || '') === o.da.slug) && !(D.passaggi || []).some(p => slug(p[1]) === o.da.slug)) {
+      senzaRicarica = true;
+      await scrivi('passaggio', { op: 'aggiungi', data: o.data, nome: o.da.nome, coordinate: D.coordinate[o.da.nome] });
+    }
     for (const v of vs.filter(alloggioVuoto)) {
       const da = v.da === o.data ? DOPO(v.da) : v.da, a = v.date.at(-1) === o.data ? o.data : v.a;
       senzaRicarica = true; // la pagina si ricarica solo dopo l'ultima scrittura
@@ -514,10 +525,50 @@ function bloccoNotte(t, notte, v, riapri, togli) {
   b.addEventListener('toggle', () => { if (b.open && !b.querySelector('.corpo')) { const c = el('div', 'corpo'); b.append(c); corpoAlloggio(v, c); } });
   return b;
 }
+// Una notte a una tappa di passaggio: si toglie a chi dorme la notte prima o quella dopo (le notti del viaggio sono fisse).
+function notteAlPassaggio(nome, data) {
+  const opz = [DOPO(data, -1), data].filter(n => n >= D.viaggio.partenza && n < D.viaggio.ritorno)
+    .map(n => ({ data: n, a: { nome }, da: S.find(s => s.date.includes(n)) })).filter(o => o.da?.slug !== slug(nome));
+  const vai = o => spostaNotte(o, 'Notte ' + DEL(o.data) + ' a ' + nome, o.data);
+  const libera = opz.find(o => !o.da);
+  if (libera || opz.length === 1) return vai(libera || opz[0]);
+  const lista = el('div', 'opzioni'), chiudi = modale('Aggiungi una notte a ' + nome, el('p', '', 'Le notti sono tutte occupate: a quale tappa la togliamo?'), lista);
+  for (const o of opz) { const b = el('button', 'opzione'); b.type = 'button'; b.append(el('b', '', `${o.da.nome}, notte ${DEL(o.data)}`)); b.onclick = () => { chiudi(); vai(o); }; lista.append(b); }
+}
+// Nuova tappa di passaggio: nome → ricerca su OpenStreetMap → scelta del posto e del giorno.
+function nuovaTappa() {
+  const f = el('form', 'modulo'), nome = el('input'), data = el('input'), ris = el('div', 'opzioni'), err = el('p', 'err'), ok = el('button', 'btn primario', 'Cerca'); let scelto, chiudi;
+  nome.required = true; // il giorno serve solo per aggiungere, non per cercare
+   nome.maxLength = 80; nome.placeholder = 'Es. Volubilis';
+  data.type = 'date'; data.min = D.viaggio.partenza; data.max = D.viaggio.ritorno;
+  const campo = (t, i) => { const l = el('label', '', t); l.append(i); return l; };
+  const az = el('div', 'azioni'), ann = el('button', 'btn-testo', 'Annulla'); ann.type = 'button'; ann.onclick = () => chiudi(); ok.type = 'submit'; az.append(ann, ok);
+  nome.oninput = () => { scelto = null; ris.replaceChildren(); ok.textContent = 'Cerca'; };
+  f.append(campo('Nome della tappa', nome), ris, campo('Giorno', data), err, az);
+  f.onsubmit = async e => {
+    e.preventDefault(); err.textContent = ''; ok.disabled = true;
+    try {
+      if (scelto) { if (!data.value) throw new Error('Scegli il giorno'); await scrivi('passaggio', { op: 'aggiungi', data: data.value, nome: nome.value.trim(), coordinate: scelto }); return chiudi(); }
+      const q = new URLSearchParams({ q: nome.value.trim(), countrycodes: 'ma', format: 'json', limit: 5, 'accept-language': 'it' }); // ponytail: solo Marocco, il paese va reso un dato quando cambia viaggio
+      const posti = await fetch('https://nominatim.openstreetmap.org/search?' + q).then(r => r.json());
+      if (!posti.length) throw new Error('Nessun posto trovato: prova con un altro nome');
+      ris.replaceChildren(...posti.map(p => {
+        const b = el('button', 'opzione'), parti = p.display_name.replace(/[\u0600-\u06ff\u2d30-\u2d7f]+/g, '').split(',').map(x => x.trim()).filter(Boolean);
+        b.type = 'button'; b.append(el('b', '', parti[0]), el('span', '', parti.slice(1, 3).join(', ')));
+        b.onclick = () => { scelto = (+p.lat).toFixed(4) + ',' + (+p.lon).toFixed(4); [...ris.children].forEach(x => x.setAttribute('aria-pressed', x === b)); ok.textContent = 'Aggiungi'; };
+        return b;
+      }));
+      ris.firstChild.click();
+    } catch (x) { err.textContent = x.message === 'Failed to fetch' ? 'Serve la rete' : x.message; } finally { ok.disabled = false; }
+  };
+  chiudi = modale('Aggiungi tappa', f); nome.focus();
+}
+document.getElementById('nuova').onclick = () => D && nuovaTappa();
+
 // Scheda di un posto (per slug): tutti i suoi passaggi, separati da un divisore. Un posto dove non si dorme mostra solo i suoi giorni.
 function openTappa(sl) {
   const a = S.filter(u => u.slug === sl), giorni = a.length ? [] : D.giorni.filter(r => r[1] && slug(r[1]) === sl);
-  const nome = a[0]?.nome || (giorni[0]?.[1] || '').replace(/\s*\(.*\)/, '');
+  const passi = a.length ? [] : T.filter(t => t.slug === sl), nome = (a[0] || passi[0])?.nome.replace(/\s*\(.*\)/, '') || '';
   sheet.replaceChildren();
   const head = el('div', 'mhead'), titles = el('div');
   titles.append(el('h2', '', nome));
@@ -527,6 +578,13 @@ function openTappa(sl) {
   modal.hidden = false;
   a.forEach((u, i) => { if (i) corpo.append(el('hr', 'passaggio')); corpoTappa(u, corpo); });
   giorni.forEach(r => { const g = { data: r[0], cosa: r[4], notte: r[0] < D.viaggio.ritorno }; corpo.append(bloccoGiorno(g, g.cosa && (() => svuotaGiorno(g, () => { try { sessionStorage.setItem('riapri', g.data); } catch {} })))); });
+  for (const data of new Set(passi.flatMap(t => t.giorni.map(g => g.data)))) { // tappa di passaggio: si può darle una notte; quelle aggiunte si possono togliere
+    corpo.append(el('p', 'intro', 'Di passaggio il ' + GIORNO(data)), segnaposto('Aggiungi notte', BED, () => notteAlPassaggio(nome, data), 'Aggiungi una notte a ' + nome));
+    const p = (D.passaggi || []).find(p => p[0] === data && slug(p[1]) === sl);
+    if (p) { const x = el('button', 'btn-testo togli-tappa', 'Togli tappa'); x.type = 'button';
+      x.onclick = async () => { if (await conferma('Togliere ' + nome + '?', 'La tappa di passaggio del ' + GIORNO(data) + ' sparisce dalla mappa.', 'Togli')) scrivi('passaggio', { op: 'elimina', data, nome: p[1] }).then(closeTappa).catch(errore('Tappa non tolta')); };
+      corpo.append(x); }
+  }
 }
 
 // Segnaposto a grappolo: un pallino per notte (una tappa di passaggio ne ha uno), uniti come in un "merge shapes".
@@ -558,6 +616,15 @@ function pallini(giorni, x, y, numeri = true) {
 const GIORNI_TAPPE = ts => { const g = ts.flatMap(t => t.date.map(d => ({ d, g: +d.slice(8), err: t.errore }))).sort((a, b) => a.d < b.d ? -1 : 1); return g.length ? g : [{ d: ts[0].da, g: +ts[0].da.slice(8), err: ts.some(t => t.errore), pass: true }]; }; // senza notti (tappa di passaggio): un solo pallino, solo bordo
 const estensione = n => { const c = grappolo(n); return [Math.max(...c.map(q => Math.abs(q[0]))) + RAGGIO + 2, Math.max(...c.map(q => Math.abs(q[1]))) + RAGGIO + 2]; };
 
+// Ore di guida sulle tratte toccate da una tappa aggiunta: si chiedono a OSRM (strade di OpenStreetMap) e restano sul telefono.
+const chieste = new Set();
+function oreStrada(a, b) {
+  const k = `ore:${a.ll[1]},${a.ll[0]};${b.ll[1]},${b.ll[0]}`;
+  try { const v = localStorage.getItem(k); if (v) return +v; } catch {}
+  if (!chieste.has(k)) { chieste.add(k); fetch(`https://router.project-osrm.org/route/v1/driving/${k.slice(4)}?overview=false`).then(r => r.json()).then(j => { localStorage.setItem(k, Math.round(j.routes[0].duration / 1800) / 2 || 0.5); disegna(); }).catch(() => {}); }
+  return '';
+}
+
 // Tratte, segnaposto ed etichette dalle tappe del foglio (coordinate già calcolate dallo script).
 function disegna() {
   svg.querySelectorAll('.rif').forEach(g => g.style.display = T.some(t => slug(t.nome) === g.dataset.s) ? 'none' : ''); // una città di riferimento che è una tappa non si ripete in grigio
@@ -577,7 +644,7 @@ function disegna() {
     const bend = ritorno ? 44 : 0, dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
     const cx = (x1 + x2) / 2 - dy / len * bend, cy = (y1 + y2) / 2 + dx / len * bend;
     rotte += `<path d="M${x1},${y1} Q${cx},${cy} ${x2},${y2}" fill="none" stroke="var(--route-line)" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 9" marker-end="url(#a)"/>`;
-    const h = ORE(b.guida);
+    const h = ORE(T[i].aggiunta || b.aggiunta ? oreStrada(T[i], b) : b.guida);
     if (h) { // punto a metà della curva (t = 0,5)
       const mx = (x1 + 2 * cx + x2) / 4, my = (y1 + 2 * cy + y2) / 4 + 4;
       ore += `<text x="${mx}" y="${my}" text-anchor="middle" class="hl" font-size="10" font-weight="600" fill="var(--tag-ink)">${h}</text>`;
