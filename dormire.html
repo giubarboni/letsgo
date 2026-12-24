@@ -19,7 +19,8 @@
   .stays { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } /* minmax(0,…): senza, la colonna si allarga al contenuto e la card esce dallo schermo */
   .stay { position: relative; padding: 12px; border-radius: 18px; background: var(--card); }
   .stay-top { position: relative; display: flex; flex-direction: row-reverse; gap: 14px; } /* foto a sinistra, testo dopo */
-  .stay-top .stay-mod { top: auto; right: 0; bottom: 0; background: color-mix(in srgb, var(--ink) 5%, transparent); } /* la matita sta in basso a destra: in alto c'è lo stato */
+  .stay-actions { display: flex; flex: none; gap: 6px; }
+  .stay-actions .stay-mod { position: static; background: color-mix(in srgb, var(--ink) 6%, transparent); }
   .stay-txt { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; padding: 4px 0 0; line-height: 1.35; }
   .stay-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .stay-txt b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-width: 0; font-size: 17px; overflow-wrap: anywhere; } /* il nome dell'annuncio sta su due righe al massimo */
@@ -27,7 +28,8 @@
   .stay.link { cursor: pointer; }
   .stay.link:hover .stay-txt b a, .stay-txt b a:focus-visible { text-decoration: underline; }
   .stay-txt span { display: block; color: var(--muted); font-size: 14px; }
-  .stay-txt .stato { flex: none; font-size: 12px; } /* il tag è quello di tutto il sito (stile.css), in riga con la città */
+  .stay-photo .stato { position: absolute; top: 8px; left: 8px; z-index: 1; background: var(--card); } /* il tag è quello di tutto il sito (stile.css), pieno perché sta sulla foto */
+  .stay-photo .stato.ok { background: color-mix(in srgb, var(--ok) 35%, var(--card)); }
   .stay-txt .btn-testo { align-self: flex-start; margin-top: auto; padding-top: 8px; font-size: 14px; color: var(--muted); }
   .stay-txt .btn-testo svg { transition: transform .2s; }
   .stay.aperto .stay-txt .btn-testo svg { transform: rotate(180deg); }
@@ -55,6 +57,7 @@
 <main class="page" id="root"></main>
 <script src="nav.js"></script>
 <script>
+const GO = 'm242-246-42-42 412-412H234v-60h480v480h-60v-378L242-246Z';
 const GIU = 'M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z';
 const STATO = { 'Prenotato': 'ok' };
 // Quello che si vede solo aprendo la card: pagamenti, chi ha prenotato, scadenza, alternativa.
@@ -69,13 +72,15 @@ function stay(v, c, d) {
   const foto = v.foto || c?.alloggio?.src; // prima la foto dell'annuncio, poi quella della tappa
   const nome = v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio da scegliere', a = el('article', v.fuori?.length ? 'stay troppo' : 'stay'), extra = dettagli(v);
   a.innerHTML = `
-    <div class="stay-top"><div class="stay-txt"><div class="stay-head"><span>${v.tappa}</span><span class="stato ${STATO[v.stato] || ''}">${v.stato}</span></div><b title="${nome}">${nome}</b><span>${INTERVALLO(v.da, v.a)}</span></div>
-    <div class="stay-photo">${foto ? `<img src="${foto}" alt="" loading="lazy">` : ''}</div></div>`;
-  const m = matita(); m.onclick = () => moduloAlloggio(d, v); a.querySelector('.stay-top').append(m);
+    <div class="stay-top"><div class="stay-txt"><div class="stay-head"><span>${v.tappa}</span><div class="stay-actions"></div></div><b title="${nome}">${nome}</b><span>${INTERVALLO(v.da, v.a)}</span></div>
+    <div class="stay-photo"><span class="stato ${STATO[v.stato] || ''}">${v.stato}</span>${foto ? `<img src="${foto}" alt="" loading="lazy">` : ''}</div></div>`;
+  const az = a.querySelector('.stay-actions'), m = matita(); m.onclick = () => moduloAlloggio(d, v);
   if (v.link) { // tutta la card porta all'annuncio; il titolo è il link vero (tastiera e lettori di schermo)
     const l = el('a', '', nome); l.href = v.link; l.target = '_blank'; l.rel = 'noopener'; a.querySelector('b').replaceChildren(l); a.classList.add('link');
     a.onclick = e => { if (!e.target.closest('a, button, .stay-more')) l.click(); };
+    const go = el('button', 'stay-mod'); go.type = 'button'; go.setAttribute('aria-label', 'Apri annuncio'); go.innerHTML = iconaSvg(GO, 18); go.onclick = () => l.click(); az.append(go);
   }
+  az.append(m);
   if (extra.length) { // chiusa resta solo l'essenziale
     const piu = el('div', 'stay-more'), apri = el('button', 'btn-testo'); piu.hidden = true; extra.forEach(t => piu.append(el('div', '', t)));
     apri.type = 'button'; apri.innerHTML = `Dettagli${iconaSvg(GIU, 18)}`; apri.setAttribute('aria-expanded', 'false');
