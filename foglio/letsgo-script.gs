@@ -91,7 +91,28 @@ function riempiFoto() {
   s.getRange(2, 3, n, 1).getValues().forEach((r, i) => { if (r[0] && !s.getRange(i + 2, 13).getValue()) s.getRange(i + 2, 13).setValue(fotoDaLink(r[0])); });
 }
 
+// Dal 24 dic 2026 i dati stanno su Cloudflare (letsgo/api): da qui passano solo le carte d'imbarco e gli annunci di Booking.
+// Per tornare al foglio: CHIUSO = false, nuova versione, e in nav.js rimettere l'indirizzo di questo script.
+const CHIUSO = true;
+function soloServizi(r) {
+  if (r.azione === 'annuncio') {
+    if (!/^https:\/\/([\w-]+\.)*booking\.com\//.test(r.link)) return { errore: 'Link non valido' };
+    return { nome: nomeDaLink(r.link), foto: fotoDaLink(r.link) };
+  }
+  if (r.azione !== 'carta') return { errore: 'Il sito è stato aggiornato: chiudilo, riaprilo e riprova' }; // telefono con la versione vecchia
+  const f = r.file, o = r.vecchio || {}, ext = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+  if (!f || !ext[f.tipo]) return { errore: 'Solo PDF o immagini' };
+  if (String(f.dati).length > 7e6) return { errore: 'File troppo grande (massimo circa 5 MB)' };
+  const nome = [o.passeggero, o.volo, o.numero, o.data].filter(Boolean).join(' ').slice(0, 150) + '.' + ext[f.tipo];
+  const file = DriveApp.getFolderById(CARTE).createFile(Utilities.newBlob(Utilities.base64Decode(f.dati), f.tipo, nome));
+  return { link: file.getUrl() }; // la carta sostituita resta nella cartella: chi conosce l'indirizzo non deve poter cestinare file
+}
+
 function doPost(e) {
+  if (CHIUSO) {
+    let o; try { o = soloServizi(JSON.parse(e.postData.contents)); } catch (x) { o = { errore: String(x) }; }
+    return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+  }
   // a scrittura riuscita si rimandano al sito i dati aggiornati: evita una seconda richiesta (circa 3 secondi)
   const out = o => ContentService.createTextOutput(JSON.stringify(o.ok ? { ok: true, dati: datiViaggio() } : o)).setMimeType(ContentService.MimeType.JSON);
   const lock = LockService.getScriptLock();

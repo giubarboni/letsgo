@@ -1,0 +1,8 @@
+{
+  // API dei dati di LetsGo: legge e scrive il database D1. Le pagine del sito stanno su GitHub Pages.
+  "name": "letsgo-api",
+  "account_id": "582ecfc0a911d50a346bf9c78981715a",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [{ "binding": "DB", "database_name": "letsgo", "database_id": "2e752e5d-15d6-4a41-9515-6a173bb9f098" }]
+}

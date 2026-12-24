@@ -33,7 +33,7 @@
 <script src="nav.js"></script>
 <script>
 const somma = (xs, f) => xs.reduce((s, x) => s + (typeof f(x) === 'number' ? f(x) : 0), 0);
-// Voce di spesa (a testa): aggiungere (riga assente) o modificare, scrive nel foglio tramite scrivi() (nav.js).
+// Voce di spesa (a testa): aggiungere (riga assente) o modificare, scrive nel database tramite scrivi() (nav.js).
 function modulo(riga) {
   const dato = riga ? { voce: riga[0], importo: riga[1], stato: riga[2], persone: riga[3] ? riga[3].split(', ') : null } : { stato: 'Da prenotare' }, vecchio = riga ? { voce: riga[0] } : null;
   formModale(riga ? 'Modifica spesa' : 'Aggiungi spesa', [['voce', 'Voce', 'text'], ['importo', 'A testa (€)', 'number'], ['persone', 'Per chi', 'persone'], ['stato', 'Stato', ['Da prenotare', 'Prenotato']]], dato,

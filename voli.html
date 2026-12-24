@@ -69,8 +69,9 @@ function biglietto(riga, d) {
 }
 // la tacca sta sulla linea tratteggiata, all'inizio della parte bassa: si ricalcola se cambia la larghezza
 const tacche = () => document.querySelectorAll('.ticket').forEach(t => t.style.setProperty('--cy', t.querySelector('.t-stub').offsetTop + 'px'));
-// Aggiungere (riga assente: si scelgono i passeggeri) o modificare un biglietto: scrive nel foglio tramite scrivi() (nav.js).
+// Aggiungere (riga assente: si scelgono i passeggeri) o modificare un biglietto: scrive nel database tramite scrivi() (nav.js).
 // Carta d'imbarco: il file va nella cartella Drive condivisa (lo salva lo script, chi carica non deve accedere a nulla); le foto si rimpiccioliscono prima di partire.
+const SCRIPT_CARTE = 'https://script.google.com/macros/s/AKfycbxJ9yiUvAH9bZ2JeltHj5YWQ5Hs-_KNHd5OFIoWYQocJrWVxu62dpSIB_-CF_e5zsC3Gw/exec'; // script Google: salva nella cartella Drive
 function caricaCarta(riga, label) {
   const b = el('button', 'btn', label), inp = el('input'); b.type = 'button'; inp.type = 'file'; inp.accept = 'application/pdf,image/*'; inp.hidden = true;
   b.onclick = () => inp.click();
@@ -85,7 +86,10 @@ function caricaCarta(riga, label) {
         blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
       }
       const dati = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = ko; r.readAsDataURL(blob); });
-      await scrivi('carta', { vecchio: { volo: riga[0], data: riga[1], numero: riga[4], passeggero: riga[13] }, file: { tipo: blob.type, dati } });
+      const vecchio = { volo: riga[0], data: riga[1], numero: riga[4], passeggero: riga[13] };
+      const su = await fetch(SCRIPT_CARTE, { method: 'POST', body: JSON.stringify({ azione: 'carta', vecchio, file: { tipo: blob.type, dati } }) }).then(x => x.json()); // il file va in Drive…
+      if (!su.link) throw new Error(su.errore || 'Caricamento non riuscito');
+      await scrivi('carta', { vecchio, link: su.link }); // …il suo link nel database
     } catch (e) { avviso('Carta d’imbarco non caricata', e.message === 'Failed to fetch' ? 'Serve la rete per salvare' : e.message); b.disabled = false; b.textContent = label; }
   };
   const w = el('span'); w.style.display = 'contents'; w.append(b, inp); return w;

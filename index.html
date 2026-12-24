@@ -641,7 +641,7 @@ function elenco() {
   lista.replaceChildren();
   for (const v of S.vuoti) { // notte senza posto: si dà alla sosta prima o a quella dopo
     const bx = el('div', 'errore-box'), prima = S.find(s => s.a === v), dopo = S.find(s => s.da === DOPO(v));
-    bx.append(el('b', '', 'Notte del ' + GIORNO(v) + ' senza posto'), el('div', '', 'Nel foglio quella riga non ha né tappa né "Dormiamo a". Dove dormite?'));
+    bx.append(el('b', '', 'Notte del ' + GIORNO(v) + ' senza posto'), el('div', '', 'Quella notte non ha un posto dove dormire. Dove dormite?'));
     for (const s of [prima, dopo].filter(Boolean)) {
       const a = el('button', 'btn-testo', 'Dormiamo a ' + s.nome); a.type = 'button';
       a.onclick = () => { try { sessionStorage.setItem('riapri', s.date[0]); } catch {} scrivi('giorno', { data: v, dati: { dormiamo: s.nome } }).catch(e => avviso('Notte non assegnata', e.message === 'Failed to fetch' ? 'Serve la rete per salvare' : e.message)); };

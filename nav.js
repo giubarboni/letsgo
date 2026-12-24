@@ -4,25 +4,24 @@ const cur = document.body.dataset.page;
 
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
-// Dati del viaggio: arrivano dal foglio Google tramite il suo script, che passa solo le schede e le colonne decise nel foglio.
-// Se c'è una copia salvata si parte subito da quella (il foglio impiega qualche secondo a rispondere) e, se nel foglio
-// qualcosa è cambiato, la pagina si ridisegna appena arriva la risposta (evento 'viaggio'). Senza copia (prima volta) si aspetta il foglio.
-const FOGLIO = 'https://script.google.com/macros/s/AKfycbxJ9yiUvAH9bZ2JeltHj5YWQ5Hs-_KNHd5OFIoWYQocJrWVxu62dpSIB_-CF_e5zsC3Gw/exec';
+// Dati del viaggio: stanno in un database Cloudflare e arrivano dalla sua API (cartella api/).
+// Se c'è una copia salvata si parte subito da quella e, se qualcosa è cambiato, la pagina si ridisegna appena arriva
+// la risposta (evento 'viaggio'). Senza copia (prima volta) si aspetta la rete.
+const API = 'https://letsgo-api.hello-tomorrow.workers.dev';
 const viaggio = () => viaggio.p ||= (() => {
   let copia = null; try { copia = JSON.parse(localStorage.getItem('viaggio')); } catch {}
-  const rete = fetch(FOGLIO).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  const rete = fetch(API).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(d => { try { localStorage.setItem('viaggio', JSON.stringify(d)); } catch {} return d; });
   if (!copia) return rete;
   rete.then(d => { if (JSON.stringify(d) !== JSON.stringify(copia)) dispatchEvent(new CustomEvent('viaggio', { detail: d })); }).catch(() => {});
   return Promise.resolve(copia);
 })();
 
-// Scrittura: tutto passa dallo script del foglio.
-// Poi si rilegge il foglio e le pagine si ridisegnano. Serve la rete.
+// Scrittura: l'API risponde con i dati aggiornati e le pagine si ridisegnano. Serve la rete.
 async function scrivi(azione, dati) {
-  const r = await fetch(FOGLIO, { method: 'POST', body: JSON.stringify({ azione, ...dati }) }).then(x => x.json()); // testo semplice: niente richiesta preliminare
+  const r = await fetch(API, { method: 'POST', body: JSON.stringify({ azione, ...dati }) }).then(x => x.json()); // testo semplice: niente richiesta preliminare
   if (r.errore) throw new Error(r.errore);
-  const d = r.dati || await fetch(FOGLIO).then(x => x.json()); // lo script aggiornato rimanda già i dati; con quello vecchio si rilegge
+  const d = r.dati;
   localStorage.setItem('viaggio', JSON.stringify(d));
   try { sessionStorage.removeItem('ricarica'); } catch {} // la mappa si ricarica subito (di solito al massimo una volta al minuto)
   dispatchEvent(new CustomEvent('viaggio', { detail: d }));
@@ -53,7 +52,7 @@ function formModale(titolo, righe, dato, salva, elimina, obbligatori = []) {
     catch (x) { err.textContent = x.message === 'Failed to fetch' ? 'Serve la rete per salvare' : x.message; b.forEach(y => y.disabled = false); ok.textContent = 'Salva'; }
   };
   f.onsubmit = e => { e.preventDefault(); vai(() => salva(Object.fromEntries(Object.entries(leggi).map(([k, g]) => [k, g()])))); };
-  if (elimina) { const del = el('button', 'btn-testo', 'Elimina'); del.type = 'button'; del.onclick = async () => { if (await conferma('Eliminare dal foglio?', 'Se vuoi solo tenerne traccia, usa lo stato Cancellato.')) vai(elimina); }; del.style.marginRight = 'auto'; az.prepend(del); }
+  if (elimina) { const del = el('button', 'btn-testo', 'Elimina'); del.type = 'button'; del.onclick = async () => { if (await conferma('Eliminare definitivamente?', 'Se vuoi solo tenerne traccia, usa lo stato Cancellato.')) vai(elimina); }; del.style.marginRight = 'auto'; az.prepend(del); }
   f.append(err, az); chiudi = modale(titolo, f);
 }
 
@@ -276,7 +275,7 @@ const pagina = disegna => {
 // Offline: dopo la prima apertura con rete il sito resta sul telefono (sw.js).
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage('foto')).catch(() => {});
 
-// Aggiungere (v assente) o modificare un alloggio: scrive nel foglio tramite scrivi() (nav.js).
+// Aggiungere (v assente) o modificare un alloggio: scrive nel database tramite scrivi() (nav.js).
 function moduloAlloggio(d, v, base = {}) {
   const nomi = [...new Set(soste(d).map(t => t.nome))], dato = { tappa: v?.tappa ?? base.tappa, struttura: v?.struttura, link: v?.link, arrivo: v?.da ?? base.arrivo, partenza: v?.a ?? base.partenza, stato: v?.stato ?? 'Da prenotare', prezzo: v?.prezzo, pagato: v?.pagato || '', chi: v?.chi, scadenza: v?.scadenza };
   const tappaCampo = ['tappa', 'Tappa', nomi], fissa = v || base.tappa; // la tappa si chiede solo se non è già nota

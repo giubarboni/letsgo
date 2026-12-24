@@ -1,0 +1,184 @@
+// API di LetsGo: stesse richieste e stesse risposte dello script del foglio (foglio/letsgo-script.gs), ma i dati stanno in D1.
+// GET = tutti i dati del viaggio. POST = una modifica ({ azione, ... }), risponde { ok, dati } o { errore }.
+// Aperta a tutti in lettura e scrittura (scelta di Giulio). Ogni scrittura finisce nella tabella "modifiche".
+
+const COL = {
+  giorni: ['data', 'tappa', 'tipo', 'guida', 'cosa', 'dormiamo', 'stato', 'link', 'prezzo', 'solo'],
+  alloggi: ['tappa', 'struttura', 'link', 'arrivo', 'partenza', 'stato', 'prezzo', 'pagato', 'chi', 'scadenza', 'foto'],
+  voli: ['volo', 'data', 'da', 'a', 'numero', 'oraP', 'oraA', 'stato', 'prezzo', 'linkCarta', 'linkInfo', 'bagagli', 'infoBagagli', 'passeggero'],
+  auto: ['nome', 'modello', 'totale', 'stato', 'link', 'ritiro', 'riconsegna', 'posti', 'bagagli', 'cambio', 'clima', 'franchigia', 'cauzione'],
+  spese: ['voce', 'importo', 'stato', 'persone']
+};
+const NUMERI = ['prezzo', 'pagato', 'totale', 'posti', 'franchigia', 'cauzione', 'importo'];
+const DATE = ['data', 'arrivo', 'partenza', 'scadenza'];
+const LINK = ['link', 'linkCarta', 'linkInfo'];
+
+const SCRIPT = 'https://script.google.com/macros/s/AKfycbxJ9yiUvAH9bZ2JeltHj5YWQ5Hs-_KNHd5OFIoWYQocJrWVxu62dpSIB_-CF_e5zsC3Gw/exec'; // script Google ridotto: annunci di Booking (che blocca Cloudflare) e carte d'imbarco
+
+class Errore extends Error {} // errori da mostrare a chi usa il sito
+const TARDI = cosa => new Errore(`${cosa} nel frattempo: ricarica la pagina`);
+const notti = (da, a) => Math.round((Date.parse(a) - Date.parse(da)) / 864e5);
+
+// ---------- Lettura: la forma è quella di datiViaggio() nello script (righe = liste, nell'ordine delle colonne del foglio)
+async function dati(db) {
+  const q = s => db.prepare(s);
+  const [v, t, g, al, vo, au, sp, va] = (await db.batch([q('SELECT * FROM viaggio'), q('SELECT * FROM tappe ORDER BY id'), q('SELECT * FROM giorni ORDER BY data'),
+    q('SELECT * FROM alloggi ORDER BY id'), q('SELECT * FROM voli ORDER BY id'), q('SELECT * FROM auto ORDER BY id'), q('SELECT * FROM spese ORDER BY id'),
+    q('SELECT testo FROM valigia ORDER BY posizione')])).map(r => r.results);
+  const w = v[0], righe = (x, k) => x.map(r => COL[k].map(c => r[c] ?? '')), giorniViaggio = notti(w.partenza, w.ritorno);
+  return {
+    viaggio: w,
+    giorni: righe(g, 'giorni'),
+    coordinate: Object.fromEntries(t.map(x => [x.nome, x.coordinate])),
+    voli: righe(vo, 'voli'),
+    // in mezzo i valori che nel foglio erano formule: giorni, prezzo al giorno, a persona
+    auto: righe(au, 'auto').map(r => [...r.slice(0, 7), giorniViaggio, r[2] === '' ? '' : r[2] / giorniViaggio, r[2] === '' ? '' : r[2] / w.persone, ...r.slice(7)]),
+    valigia: va.map(x => x.testo),
+    // idem: notti dopo la partenza, da pagare dopo il pagato
+    alloggi: righe(al, 'alloggi').map(r => [...r.slice(0, 5), notti(r[3], r[4]), ...r.slice(5, 8), typeof r[6] === 'number' ? r[6] - (Number(r[7]) || 0) : '', ...r.slice(8)]),
+    spese: righe(sp, 'spese')
+  };
+}
+
+// ---------- Controllo di quello che arriva: l'indirizzo è pubblico
+function pulisci(n, campi) {
+  const out = {};
+  for (const k of campi) {
+    let v = n[k] ?? '';
+    if (NUMERI.includes(k) || (k === 'bagagli' && campi.includes('passeggero'))) { // i bagagli dell'auto sono testo, quelli del volo un numero
+      if (v !== '') { v = Number(v); if (!Number.isFinite(v)) throw new Errore('Numero non valido: ' + k); }
+    } else {
+      v = String(v);
+      if (v.length > 5000) throw new Errore('Testo troppo lungo');
+      if (v && DATE.includes(k) && !(/^\d{4}-\d\d-\d\d$/.test(v) && Number.isFinite(Date.parse(v)))) throw new Errore('Data non valida');
+      if (v && LINK.includes(k) && !/^https?:\/\//.test(v)) throw new Errore('Il link deve iniziare con https://');
+    }
+    out[k] = v;
+  }
+  return out;
+}
+
+// Riga com'era, cercata con i suoi valori (come faceva lo script); se non c'è più, qualcuno l'ha cambiata.
+async function trova(db, tab, chiavi, errore) {
+  const k = Object.keys(chiavi), r = await db.prepare(`SELECT * FROM ${tab} WHERE ${k.map(c => c + ' = ?').join(' AND ')} ORDER BY id LIMIT 1`).bind(...k.map(c => chiavi[c] ?? '')).first();
+  if (!r) throw errore;
+  return r;
+}
+const inserisci = (db, tab, n) => { const k = Object.keys(n); return db.prepare(`INSERT INTO ${tab} (${k}) VALUES (${k.map(() => '?')})`).bind(...Object.values(n)); };
+const aggiorna = (db, tab, id, n) => db.prepare(`UPDATE ${tab} SET ${Object.keys(n).map(k => k + ' = ?')} WHERE id = ?`).bind(...Object.values(n), id);
+const cancella = (db, tab, id) => db.prepare(`DELETE FROM ${tab} WHERE id = ?`).bind(id);
+// Aggiungi (vecchio assente), modifica o elimina (nuovo assente) una riga.
+const cambia = (db, tab, prima, n) => !n ? cancella(db, tab, prima.id) : prima ? aggiorna(db, tab, prima.id, n) : inserisci(db, tab, n);
+
+// ---------- Azioni: ognuna rende { sql: istruzioni da eseguire insieme, prima: righe com'erano }
+const AZIONI = {
+  async valigia(db, r) { // op: aggiungi (dopo = riga dopo cui inserire), modifica o elimina (riga + vecchio = testo com'era)
+    const testo = String(r.testo ?? '').trim();
+    if (testo.length > 500) throw new Errore('Testo troppo lungo');
+    if (r.op === 'aggiungi') {
+      if (!testo) throw new Errore('Testo vuoto');
+      if (!Number.isInteger(r.dopo)) throw new Errore('Operazione non valida');
+      return { sql: [db.prepare('UPDATE valigia SET posizione = posizione + 1 WHERE posizione > ?').bind(r.dopo), db.prepare('INSERT INTO valigia (posizione, testo) VALUES (?, ?)').bind(r.dopo + 1, testo)] };
+    }
+    const prima = await trova(db, 'valigia', { posizione: r.riga, testo: r.vecchio }, TARDI('La lista è cambiata'));
+    if (r.op === 'elimina') return { prima, sql: [cancella(db, 'valigia', prima.id), db.prepare('UPDATE valigia SET posizione = posizione - 1 WHERE posizione > ?').bind(prima.posizione)] };
+    if (r.op === 'modifica' && testo) return { prima, sql: [aggiorna(db, 'valigia', prima.id, { testo })] };
+    throw new Errore('Operazione non valida');
+  },
+
+  async spesa(db, { vecchio, nuovo }) {
+    if (nuovo && !nuovo.voce) throw new Errore('Serve una voce');
+    const prima = vecchio && await trova(db, 'spese', { voce: vecchio.voce }, TARDI('Questa spesa è cambiata'));
+    return { prima, sql: [cambia(db, 'spese', prima, nuovo && pulisci({ ...nuovo, persone: [].concat(nuovo.persone ?? []).join(', ') }, COL.spese))] };
+  },
+
+  async giorno(db, { data, dati: d = {} }) { // si cambiano solo i campi presenti
+    const campi = ['cosa', 'dormiamo', 'solo'].filter(k => k in d), prima = await db.prepare('SELECT * FROM giorni WHERE data = ?').bind(String(data)).first();
+    if (!prima) throw new Errore('Giorno non trovato: ricarica la pagina');
+    if (!campi.length) throw new Errore('Operazione non valida');
+    const n = pulisci(d, campi);
+    return { prima, sql: [db.prepare(`UPDATE giorni SET ${campi.map(k => k + ' = ?')} WHERE data = ?`).bind(...campi.map(k => n[k]), data)] };
+  },
+
+  async auto(db, { vecchio, nuovo }) {
+    if (nuovo && !nuovo.nome) throw new Errore('Serve un nome');
+    const prima = vecchio && await trova(db, 'auto', { nome: vecchio.nome, modello: vecchio.modello }, TARDI('Questo veicolo è cambiato'));
+    return { prima, sql: [cambia(db, 'auto', prima, nuovo && pulisci(nuovo, COL.auto))] };
+  },
+
+  async volo(db, { vecchio, nuovo }) { // un volo nuovo = una riga per passeggero
+    if (nuovo && (!nuovo.data || !nuovo.da || !nuovo.a)) throw new Errore('Servono data, partenza e arrivo');
+    if (vecchio) { const prima = await volo(db, vecchio); return { prima, sql: [cambia(db, 'voli', prima, nuovo && pulisci(nuovo, COL.voli))] }; }
+    const chi = [].concat(nuovo?.passeggeri ?? []).filter(Boolean).slice(0, 20);
+    if (!chi.length) throw new Errore('Scegli almeno un passeggero');
+    return { sql: chi.map(passeggero => inserisci(db, 'voli', pulisci({ ...nuovo, passeggero }, COL.voli))) };
+  },
+
+  async carta(db, { vecchio, link }) { // il file lo salva in Drive lo script Google; qui arriva solo il link
+    if (!/^https:\/\/(drive|docs)\.google\.com\//.test(link)) throw new Errore('Link non valido');
+    const prima = await volo(db, vecchio);
+    return { prima, sql: [aggiorna(db, 'voli', prima.id, { linkCarta: link })] };
+  },
+
+  async alloggio(db, { vecchio, nuovo: n }) {
+    if (n && (!n.tappa || !n.arrivo || !n.partenza || n.partenza <= n.arrivo)) throw new Errore('Servono tappa e date (partenza dopo arrivo)');
+    const prima = vecchio && await trova(db, 'alloggi', { tappa: vecchio.tappa, struttura: vecchio.struttura, arrivo: vecchio.arrivo, partenza: vecchio.partenza }, TARDI('Questo alloggio è cambiato'));
+    if (!n) return { prima, sql: [cambia(db, 'alloggi', prima, null)] };
+    const nuovo = pulisci(n, COL.alloggi.filter(k => k !== 'foto')), linkNuovo = nuovo.link !== (prima?.link ?? '');
+    nuovo.foto = nuovo.link && !linkNuovo ? prima.foto : ''; // foto nuova solo se il link è cambiato (o manca)
+    // il nome si prende dall'annuncio se manca, se è il nome della tappa o se il link è cambiato lasciando il nome com'era
+    const nome = !nuovo.struttura || nuovo.struttura === nuovo.tappa || (linkNuovo && prima && nuovo.struttura === prima.struttura);
+    if (nuovo.link && (nome || !nuovo.foto)) { // si aspetta l'annuncio al massimo 4 secondi (Booking 10); se non risponde si salva lo stesso
+      let a = await leggiAnnuncio(nuovo.link).catch(() => ({}));
+      if (!a.foto && linkNuovo && /^https:\/\/([\w-]+\.)*booking\.com\//.test(nuovo.link)) a = await daGoogle(nuovo.link).catch(() => a);
+      if (nome && a.nome) nuovo.struttura = a.nome;
+      nuovo.foto ||= a.foto || '';
+    }
+    return { prima, sql: [cambia(db, 'alloggi', prima, nuovo)] };
+  }
+};
+const volo = (db, o) => trova(db, 'voli', { volo: o?.volo, data: o?.data, numero: o?.numero, passeggero: o?.passeggero }, TARDI('Questo volo è cambiato'));
+
+// ---------- Annunci (Airbnb, Booking…): nome e foto che la pagina dichiara. Se non si trovano, vuoti.
+const decodifica = s => s.replace(/&#x([\da-f]+);/gi, (_, x) => String.fromCodePoint(parseInt(x, 16))).replace(/&#(\d+);/g, (_, x) => String.fromCodePoint(x))
+  .replace(/&([a-z])(acute|grave|circ|uml|tilde|cedil);/gi, (_, l, a) => (l + { acute: '\u0301', grave: '\u0300', circ: '\u0302', uml: '\u0308', tilde: '\u0303', cedil: '\u0327' }[a.toLowerCase()]).normalize('NFC')) // &eacute; = é
+  .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+async function leggiAnnuncio(link) {
+  if (!/^https:\/\/([\w-]+\.)*(airbnb\.[a-z.]{2,6}|booking\.com)\//.test(link)) return { nome: '', foto: '' }; // solo questi siti: il Worker non deve scaricare indirizzi qualsiasi
+  const r = await fetch(link, { signal: AbortSignal.timeout(4000), headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15', 'Accept-Language': 'it-IT,it' } });
+  if (r.status !== 200) return { nome: '', foto: '', stato: r.status };
+  let titolo = '', foto = '';
+  await new HTMLRewriter().on('head > title', { text(t) { titolo += t.text; } })
+    .on('meta[property="og:image"]', { element(e) { foto ||= e.getAttribute('content') || ''; } }).transform(r).arrayBuffer();
+  const nome = decodifica(titolo).split(/\s[-–—|]\s/)[0].trim();
+  return { nome: /^(airbnb|booking\.com)$/i.test(nome) ? '' : nome, foto: /^https:\/\//.test(foto) ? decodifica(foto) : '', stato: r.status };
+}
+async function daGoogle(link) {
+  const a = await (await fetch(SCRIPT, { method: 'POST', body: JSON.stringify({ azione: 'annuncio', link }), signal: AbortSignal.timeout(10000) })).json();
+  return { nome: decodifica(String(a.nome ?? '')), foto: /^https:\/\//.test(a.foto) ? a.foto : '' };
+}
+
+// ---------- Richieste
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
+const rispondi = o => Response.json(o, { headers: CORS });
+export default {
+  async fetch(req, env) {
+    const db = env.DB;
+    try {
+      if (req.method === 'GET') return rispondi(await dati(db));
+      if (req.method !== 'POST') return new Response(null, { status: 405, headers: CORS });
+      const testo = await req.text();
+      if (testo.length > 100000) throw new Errore('Richiesta troppo grande');
+      let r; try { r = JSON.parse(testo); } catch { throw new Errore('Richiesta non valida'); }
+      if (!r || !Object.hasOwn(AZIONI, r.azione)) throw new Errore('Azione sconosciuta');
+      if (r.azione in { spesa: 1, auto: 1, volo: 1, alloggio: 1 } && !r.vecchio && !r.nuovo) throw new Errore('Operazione non valida');
+      const { sql, prima } = await AZIONI[r.azione](db, r);
+      await db.batch([...sql, db.prepare('INSERT INTO modifiche (richiesta, prima) VALUES (?, ?)').bind(testo, prima ? JSON.stringify(prima) : '')]); // tutte o nessuna
+      return rispondi({ ok: true, dati: await dati(db) });
+    } catch (e) {
+      if (!(e instanceof Errore)) console.error(e);
+      if (req.method === 'GET') return new Response('Dati non disponibili', { status: 500, headers: CORS });
+      return rispondi({ errore: e instanceof Errore ? e.message : 'Salvataggio non riuscito: riprova' });
+    }
+  }
+};

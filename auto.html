@@ -69,7 +69,7 @@ function auto(riga, i, d) {
   const m = el('button', 'btn', 'Modifica'); m.type = 'button'; m.onclick = () => modulo(riga); c.querySelector('.actions').append(m);
   return c;
 }
-// Aggiungere (riga assente) o modificare un veicolo: scrive nel foglio tramite scrivi() (nav.js). Giorni, prezzo al giorno e a persona sono calcolati dal foglio.
+// Aggiungere (riga assente) o modificare un veicolo: scrive nel database tramite scrivi() (nav.js). Giorni, prezzo al giorno e a persona li calcola l'API.
 const CAMPI = ['nome', 'modello', 'totale', 'stato', 'link', 'ritiro', 'riconsegna', null, null, null, 'posti', 'bagagli', 'cambio', 'clima', 'franchigia', 'cauzione'];
 function modulo(riga) {
   const dato = riga ? Object.fromEntries(CAMPI.map((k, i) => [k, riga[i]])) : { stato: 'Da prenotare' };
