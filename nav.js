@@ -310,7 +310,7 @@ function moduloAlloggio(d, v, base = {}) {
   formModale(v ? 'Modifica alloggio' : base.tappa ? 'Aggiungi notte' : 'Aggiungi alloggio', righe, dato, nuovo => {
     if (nuovo.partenza <= nuovo.arrivo) throw new Error('La partenza deve essere dopo l’arrivo');
     return scrivi('alloggio', { vecchio, nuovo: { tappa: dato.tappa, ...nuovo } }); // la tappa nota non è nel modulo
-  }, v && (() => scrivi('alloggio', { vecchio, nuovo: null })), ['tappa', 'arrivo', 'partenza']);
+  }, null, ['tappa', 'arrivo', 'partenza']); // niente Elimina qui: l'icona sta sulla scheda in Dormire
 }
 
 // Quello che si vede solo aprendo la card: pagamenti, chi ha prenotato, scadenza, alternativa.
@@ -321,6 +321,16 @@ const dettagliAlloggio = v => [
   v.alternativa?.length ? `In alternativa a ${v.alternativa.join(', ')}` : ''
 ].filter(Boolean);
 const matitaAlloggio = () => { const b = el('button', 'stay-mod'); b.type = 'button'; b.setAttribute('aria-label', 'Modifica alloggio'); b.innerHTML = MATITA; return b; };
+const cestinoAlloggio = v => {
+  const b = el('button', 'stay-mod'); b.type = 'button'; b.setAttribute('aria-label', 'Elimina alloggio'); b.innerHTML = iconaCestino;
+  b.onclick = async () => {
+    if (!await conferma('Eliminare definitivamente?', 'Se vuoi solo tenerne traccia, usa lo stato Cancellato.')) return;
+    b.disabled = true;
+    scrivi('alloggio', { vecchio: { tappa: v.tappa, struttura: v.struttura, arrivo: v.da, partenza: v.a }, nuovo: null }).catch(e => { b.disabled = false; avviso('Alloggio non eliminato', e.message === 'Failed to fetch' ? 'Serve la rete per salvare' : e.message); });
+  };
+  return b;
+};
+const iconaCestino = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
 // Scheda di un alloggio: la stessa nella pagina Dormire e nei blocchi notte della mappa. prima() gira prima di aprire il modulo.
 function schedaAlloggio(v, foto, d, prima) {
   const nome = v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio da scegliere', a = el('article', v.fuori?.length ? 'stay troppo' : 'stay'), extra = dettagliAlloggio(v);

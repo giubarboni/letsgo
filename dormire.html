@@ -24,7 +24,8 @@
   .annullati summary { cursor: pointer; color: var(--muted); font-size: 14px; font-weight: 600; }
   .annullati .stays { margin-top: 12px; }
   .stay.annullato { opacity: .65; }
-  .stay.annullato .stay-txt { padding-right: 44px; }
+  .stay.annullato .stay-txt { padding-right: 88px; }
+  .stay.annullato .stay-actions { position: absolute; top: 20px; right: 20px; }
   .credits { margin-top: 32px; color: var(--muted); font-size: 12px; }
   .credits summary { cursor: pointer; }
   .credits p { margin: 6px 0 0; }
@@ -38,7 +39,11 @@
 pagina(async d => {
   const c = await contenuti().catch(() => ({})), A = d.alloggi?.length ? alloggi(d) : null, sg = A ? A.attivi : soggiorni(d), g = el('div', 'stays');
   if (A) aggiungiNelTitolo(aggiungi('Aggiungi alloggio', () => moduloAlloggio(d)));
-  sg.forEach(v => g.append(schedaAlloggio(v, v.foto || c[v.slug]?.alloggio?.src, d))); // prima la foto dell'annuncio, poi quella della tappa
+  sg.forEach(v => {
+    const s = schedaAlloggio(v, v.foto || c[v.slug]?.alloggio?.src, d);
+    if (A) s.querySelector('.stay-mod').after(cestinoAlloggio(v)); // accanto alla matita
+    g.append(s);
+  }); // prima la foto dell'annuncio, poi quella della tappa
   if (A?.troppi.length) { // avviso tra il titolo e la prima card
     const b = el('div', 'banner'), i = el('button'); i.type = 'button'; i.setAttribute('aria-label', 'Che cosa significa'); i.innerHTML = iconaSvg(INFO, 18);
     i.onclick = () => modale('Alloggi fuori tappa', el('p', '', 'Sono alloggi con notti che non sono più della loro tappa, per esempio perché una notte è passata a un’altra tappa.'), el('p', '', 'Il sito non cambia nulla da solo: cambia le date, sposta la prenotazione sulla tappa giusta oppure cancellala e segnala come Cancellato.'));
@@ -49,7 +54,7 @@ pagina(async d => {
   if (A?.cancellati.length) {
     const det = el('details', 'annullati'); det.append(el('summary', '', `Cancellati (${A.cancellati.length})`));
     const lista = el('div', 'stays');
-    for (const v of A.cancellati) { const a = el('article', 'stay annullato'); a.innerHTML = `<div class="stay-txt"><div><span>${v.tappa}</span><b>${v.struttura || v.tappa}</b><span>${INTERVALLO(v.da, v.a)}</span></div><span class="stay-note">${v.pagato ? `Pagato e non restituito: ${EURO(v.pagato)}` : 'Niente da pagare'}</span></div>`; const m = matitaAlloggio(); m.onclick = () => moduloAlloggio(d, v); a.append(m); lista.append(a); }
+    for (const v of A.cancellati) { const a = el('article', 'stay annullato'); a.innerHTML = `<div class="stay-txt"><div><span>${v.tappa}</span><b>${v.struttura || v.tappa}</b><span>${INTERVALLO(v.da, v.a)}</span></div><span class="stay-note">${v.pagato ? `Pagato e non restituito: ${EURO(v.pagato)}` : 'Niente da pagare'}</span></div>`; const m = matitaAlloggio(); m.onclick = () => moduloAlloggio(d, v); const az = el('div', 'stay-actions'); az.append(m, cestinoAlloggio(v)); a.append(az); lista.append(a); }
     det.append(lista); root.append(det);
   }
   const cr = el('details', 'credits'); cr.append(el('summary', '', 'Crediti foto'));
