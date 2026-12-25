@@ -167,9 +167,12 @@ function alloggi(d) {
       daPagare: typeof prezzo === 'number' ? prezzo - pag : '', fuori: date.filter(x => !notti[sl]?.has(x)) };
   });
   for (const v of tutti) if (alloggioVuoto(v)) v.fuori = []; // un segnaposto senza dati non è un alloggio da segnalare
-  const attivi = tutti.filter(v => v.stato !== 'Cancellato').sort((x, y) => x.da.localeCompare(y.da));
+  // "Da cancellare": prenotato per sicurezza. Non conta per notti, mappa e budget.
+  const daCancellare = tutti.filter(v => v.stato === 'Da cancellare').sort((x, y) => (x.scadenza || '9').localeCompare(y.scadenza || '9'));
+  for (const v of daCancellare) v.fuori = [];
+  const attivi = tutti.filter(v => !['Cancellato', 'Da cancellare'].includes(v.stato)).sort((x, y) => x.da.localeCompare(y.da));
   for (const v of attivi) v.alternativa = v.stato !== 'Prenotato' ? [] : attivi.filter(w => w !== v && w.stato === 'Prenotato' && w.slug === v.slug && w.date.some(x => v.date.includes(x))).map(w => w.struttura || w.tappa);
-  return { attivi, cancellati: tutti.filter(v => v.stato === 'Cancellato'), troppi: attivi.filter(v => v.fuori.length) };
+  return { attivi, daCancellare, cancellati: tutti.filter(v => v.stato === 'Cancellato'), troppi: attivi.filter(v => v.fuori.length) };
 }
 
 // Descrizioni e foto delle tappe: dati/tappe.md (le cura chi gestisce il sito). Chiave: nome della tappa, senza accenti né parentesi.
@@ -304,7 +307,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then
 function moduloAlloggio(d, v, base = {}) {
   const nomi = [...new Set(soste(d).map(t => t.nome))], dato = { tappa: v?.tappa ?? base.tappa, struttura: v?.struttura, link: v?.link, arrivo: v?.da ?? base.arrivo, partenza: v?.a ?? base.partenza, stato: v?.stato ?? 'Da prenotare', prezzo: v?.prezzo, pagato: v?.pagato || '', chi: v?.chi, scadenza: v?.scadenza };
   const tappaCampo = ['tappa', 'Tappa', nomi], fissa = v || base.tappa; // la tappa si chiede solo se non è già nota
-  const righe = [...(fissa ? [] : [tappaCampo]), ['link', 'Link (Airbnb, Booking…)', 'url'], [['arrivo', 'Arrivo', 'date'], ['partenza', 'Partenza', 'date']], ['stato', 'Stato', ['Da prenotare', 'Prenotato', 'Cancellato']],
+  const righe = [...(fissa ? [] : [tappaCampo]), ['link', 'Link (Airbnb, Booking…)', 'url'], [['arrivo', 'Arrivo', 'date'], ['partenza', 'Partenza', 'date']], ['stato', 'Stato', ['Da prenotare', 'Prenotato', 'Da cancellare', 'Cancellato']],
     { altri: 'Altri dettagli', righe: [['struttura', 'Nome alloggio (se vuoto, quello dell’annuncio)', 'text'], [['prezzo', 'Prezzo totale (€)', 'number'], ['pagato', 'Pagato (€)', 'number']], ['chi', 'Chi ha prenotato', ['', ...PERSONE]], ['scadenza', 'Cancellazione gratuita fino al', 'date']] }];
   const vecchio = v ? { tappa: v.tappa, struttura: v.struttura, arrivo: v.da, partenza: v.a } : null;
   formModale(v ? 'Modifica alloggio' : base.tappa ? 'Aggiungi notte' : 'Aggiungi alloggio', righe, dato, nuovo => {
@@ -317,7 +320,7 @@ function moduloAlloggio(d, v, base = {}) {
 const dettagliAlloggio = v => [
   v.stato !== 'Da prenotare' && v.daPagare !== undefined && typeof v.prezzo === 'number' ? `Pagato ${EURO(v.pagato)} · Da pagare ${EURO(v.daPagare)}` : '',
   v.chi ? `Prenotato da ${v.chi}` : '',
-  v.scadenza ? `Cancellazione gratuita fino al ${GIORNO(v.scadenza)}` : '',
+  v.scadenza && v.stato !== 'Da cancellare' ? `Cancellazione gratuita fino al ${GIORNO(v.scadenza)}` : '',
   v.alternativa?.length ? `In alternativa a ${v.alternativa.join(', ')}` : ''
 ].filter(Boolean);
 const matitaAlloggio = () => { const b = el('button', 'stay-mod'); b.type = 'button'; b.setAttribute('aria-label', 'Modifica alloggio'); b.innerHTML = MATITA; return b; };
@@ -333,9 +336,9 @@ const cestinoAlloggio = v => {
 const iconaCestino = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
 // Scheda di un alloggio: la stessa nella pagina Dormire e nei blocchi notte della mappa. prima() gira prima di aprire il modulo.
 function schedaAlloggio(v, foto, d, prima) {
-  const nome = v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio da scegliere', a = el('article', v.fuori?.length ? 'stay troppo' : 'stay'), extra = dettagliAlloggio(v);
+  const nome = v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio da scegliere', via = v.stato === 'Da cancellare', a = el('article', via || v.fuori?.length ? 'stay troppo' : 'stay'), extra = dettagliAlloggio(v);
   a.innerHTML = `
-    <div class="stay-top"><div class="stay-txt"><div class="stay-head"><span>${v.tappa}</span><div class="stay-actions"></div></div><b title="${nome}">${nome}</b><span>${INTERVALLO(v.da, v.a)}</span></div>
+    <div class="stay-top"><div class="stay-txt"><div class="stay-head"><span>${v.tappa}</span><div class="stay-actions"></div></div><b title="${nome}">${nome}</b><span>${INTERVALLO(v.da, v.a)}</span>${via && v.scadenza ? `<strong class="stay-entro">Cancella entro il ${GIORNO(v.scadenza)}</strong>` : ''}</div>
     <div class="stay-photo"><span class="stato ${v.stato === 'Prenotato' ? 'ok' : ''}">${v.stato}</span>${foto ? `<img src="${foto}" alt="" loading="lazy">` : ''}</div></div>`;
   const az = a.querySelector('.stay-actions'), m = matitaAlloggio(); m.onclick = () => { prima?.(); moduloAlloggio(d, v); }; az.append(m);
   if (v.link) { // tutta la card porta all'annuncio; il titolo è il link vero (tastiera e lettori di schermo)

@@ -39,15 +39,18 @@
 pagina(async d => {
   const c = await contenuti().catch(() => ({})), A = d.alloggi?.length ? alloggi(d) : null, sg = A ? A.attivi : soggiorni(d), g = el('div', 'stays');
   if (A) aggiungiNelTitolo(aggiungi('Aggiungi alloggio', () => moduloAlloggio(d)));
-  sg.forEach(v => {
+  [...(A?.daCancellare || []), ...sg].forEach(v => { // in cima quelli da cancellare, per scadenza
     const s = schedaAlloggio(v, v.foto || c[v.slug]?.alloggio?.src, d);
     if (A) s.querySelector('.stay-mod').after(cestinoAlloggio(v)); // accanto alla matita
     g.append(s);
   }); // prima la foto dell'annuncio, poi quella della tappa
-  if (A?.troppi.length) { // avviso tra il titolo e la prima card
+  const via = A?.daCancellare.length || 0, fuori = A?.troppi.length || 0;
+  if (via || fuori) { // un solo avviso tra il titolo e la prima card
     const b = el('div', 'banner'), i = el('button'); i.type = 'button'; i.setAttribute('aria-label', 'Che cosa significa'); i.innerHTML = iconaSvg(INFO, 18);
-    i.onclick = () => modale('Alloggi fuori tappa', el('p', '', 'Sono alloggi con notti che non sono più della loro tappa, per esempio perché una notte è passata a un’altra tappa.'), el('p', '', 'Il sito non cambia nulla da solo: cambia le date, sposta la prenotazione sulla tappa giusta oppure cancellala e segnala come Cancellato.'));
-    b.append(i, el('span', '', `Alloggi fuori tappa: ${A.troppi.length}`)); root.append(b);
+    i.onclick = () => modale('Alloggi da sistemare',
+      ...(via ? [el('p', '', 'Da cancellare: prenotati per sicurezza, ma non ci dormiamo. Sono in cima, dal primo che scade. Dopo aver cancellato, cambia lo stato in Cancellato.')] : []),
+      ...(fuori ? [el('p', '', 'Fuori tappa: hanno notti che non sono più della loro tappa. Cambia le date, sposta la prenotazione oppure cancellala.')] : []));
+    b.append(i, el('span', '', [via && `Da cancellare: ${via}`, fuori && `Fuori tappa: ${fuori}`].filter(Boolean).join(' · '))); root.append(b);
   }
   root.append(g);
   // Cancellati: in fondo, chiusi. Pesano solo per quanto è stato pagato e non restituito.
