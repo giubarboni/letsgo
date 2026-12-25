@@ -325,7 +325,7 @@ const dettagliAlloggio = v => [
 ].filter(Boolean);
 const matitaAlloggio = () => { const b = el('button', 'stay-mod'); b.type = 'button'; b.setAttribute('aria-label', 'Modifica alloggio'); b.innerHTML = MATITA; return b; };
 const cestinoAlloggio = v => {
-  const b = el('button', 'stay-mod'); b.type = 'button'; b.setAttribute('aria-label', 'Elimina alloggio'); b.innerHTML = iconaCestino;
+  const b = el('button', 'stay-mod elimina'); b.type = 'button'; b.setAttribute('aria-label', 'Elimina alloggio'); b.innerHTML = iconaCestino;
   b.onclick = async () => {
     if (!await conferma('Eliminare definitivamente?', 'Se vuoi solo tenerne traccia, usa lo stato Cancellato.')) return;
     b.disabled = true;
