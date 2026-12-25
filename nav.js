@@ -310,7 +310,7 @@ function moduloAlloggio(d, v, base = {}) {
   formModale(v ? 'Modifica alloggio' : base.tappa ? 'Aggiungi notte' : 'Aggiungi alloggio', righe, dato, nuovo => {
     if (nuovo.partenza <= nuovo.arrivo) throw new Error('La partenza deve essere dopo l’arrivo');
     return scrivi('alloggio', { vecchio, nuovo: { tappa: dato.tappa, ...nuovo } }); // la tappa nota non è nel modulo
-  }, null, ['tappa', 'arrivo', 'partenza']); // niente Elimina qui: il cestino sta sul blocco
+  }, v && (() => scrivi('alloggio', { vecchio, nuovo: null })), ['tappa', 'arrivo', 'partenza']);
 }
 
 // Quello che si vede solo aprendo la card: pagamenti, chi ha prenotato, scadenza, alternativa.
