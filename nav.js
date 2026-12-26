@@ -156,13 +156,16 @@ function soggiorni(d) {
 //  - alternativa: due alloggi Prenotati sulle stesse notti della stessa tappa (non è un errore: serve per ricordare la scadenza)
 //  - cancellati: fuori dall'elenco normale; contano solo per quanto è già stato pagato
 // riga "da prenotare" senza nessun dato: nel sito è solo il segnaposto di una notte
+// Stati di una spesa: "Pagato" è un "Prenotato" già saldato.
+const STATI = ['Da prenotare', 'Prenotato', 'Pagato'];
+const confermato = s => s === 'Prenotato' || s === 'Pagato';
 const alloggioVuoto = v => v.stato === 'Da prenotare' && !v.foto && !v.link && !v.prezzo && !v.chi && !v.scadenza && !(v.struttura && v.struttura !== v.tappa);
 function alloggi(d) {
   const notti = {};
   for (const t of tappe(d)) for (const x of t.date) (notti[t.slug] ||= new Set()).add(x);
   const giorni = (da, a) => { const out = []; for (let x = new Date(da + 'T12:00'), f = new Date(a + 'T12:00'); x < f; x.setDate(x.getDate() + 1)) out.push(x.toISOString().slice(0, 10)); return out; };
   const tutti = d.alloggi.filter(r => r[0] && r[3] && r[4]).map(([tappa, struttura, link, arrivo, partenza, , stato, prezzo, pagato, , chi, scadenza, foto]) => {
-    const date = giorni(arrivo, partenza), sl = slug(tappa), pag = typeof pagato === 'number' ? pagato : 0;
+    const date = giorni(arrivo, partenza), sl = slug(tappa), pag = stato === 'Pagato' && typeof prezzo === 'number' ? prezzo : typeof pagato === 'number' ? pagato : 0;
     return { tappa, slug: sl, struttura, link, foto, da: arrivo, a: partenza, notti: date.length, date, stato, prezzo, pagato: pag, chi, scadenza,
       daPagare: typeof prezzo === 'number' ? prezzo - pag : '', fuori: date.filter(x => !notti[sl]?.has(x)) };
   });
@@ -171,7 +174,7 @@ function alloggi(d) {
   const daCancellare = tutti.filter(v => v.stato === 'Da cancellare').sort((x, y) => (x.scadenza || '9').localeCompare(y.scadenza || '9'));
   for (const v of daCancellare) v.fuori = [];
   const attivi = tutti.filter(v => !['Cancellato', 'Da cancellare'].includes(v.stato)).sort((x, y) => x.da.localeCompare(y.da));
-  for (const v of attivi) v.alternativa = v.stato !== 'Prenotato' ? [] : attivi.filter(w => w !== v && w.stato === 'Prenotato' && w.slug === v.slug && w.date.some(x => v.date.includes(x))).map(w => w.struttura || w.tappa);
+  for (const v of attivi) v.alternativa = !confermato(v.stato) ? [] : attivi.filter(w => w !== v && confermato(w.stato) && w.slug === v.slug && w.date.some(x => v.date.includes(x))).map(w => w.struttura || w.tappa);
   return { attivi, daCancellare, cancellati: tutti.filter(v => v.stato === 'Cancellato'), troppi: attivi.filter(v => v.fuori.length) };
 }
 
@@ -307,7 +310,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then
 function moduloAlloggio(d, v, base = {}) {
   const nomi = [...new Set(soste(d).map(t => t.nome))], dato = { tappa: v?.tappa ?? base.tappa, struttura: v?.struttura, link: v?.link, arrivo: v?.da ?? base.arrivo, partenza: v?.a ?? base.partenza, stato: v?.stato ?? 'Da prenotare', prezzo: v?.prezzo, pagato: v?.pagato || '', chi: v?.chi, scadenza: v?.scadenza };
   const tappaCampo = ['tappa', 'Tappa', nomi], fissa = v || base.tappa; // la tappa si chiede solo se non è già nota
-  const righe = [...(fissa ? [] : [tappaCampo]), ['link', 'Link (Airbnb, Booking…)', 'url'], [['arrivo', 'Arrivo', 'date'], ['partenza', 'Partenza', 'date']], ['stato', 'Stato', ['Da prenotare', 'Prenotato', 'Da cancellare', 'Cancellato']],
+  const righe = [...(fissa ? [] : [tappaCampo]), ['link', 'Link (Airbnb, Booking…)', 'url'], [['arrivo', 'Arrivo', 'date'], ['partenza', 'Partenza', 'date']], ['stato', 'Stato', [...STATI, 'Da cancellare', 'Cancellato']],
     { altri: 'Altri dettagli', righe: [['struttura', 'Nome alloggio (se vuoto, quello dell’annuncio)', 'text'], [['prezzo', 'Prezzo totale (€)', 'number'], ['pagato', 'Pagato (€)', 'number']], ['chi', 'Chi ha prenotato', ['', ...PERSONE]], ['scadenza', 'Cancellazione gratuita fino al', 'date']] }];
   const vecchio = v ? { tappa: v.tappa, struttura: v.struttura, arrivo: v.da, partenza: v.a } : null;
   formModale(v ? 'Modifica alloggio' : base.tappa ? 'Aggiungi notte' : 'Aggiungi alloggio', righe, dato, nuovo => {
@@ -339,7 +342,7 @@ function schedaAlloggio(v, foto, d, prima) {
   const nome = v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio da scegliere', via = v.stato === 'Da cancellare', a = el('article', via || v.fuori?.length ? 'stay troppo' : 'stay'), extra = dettagliAlloggio(v);
   a.innerHTML = `
     <div class="stay-top"><div class="stay-txt"><div class="stay-head"><span>${v.tappa}</span><div class="stay-actions"></div></div><b title="${nome}">${nome}</b><span>${INTERVALLO(v.da, v.a)}</span>${via && v.scadenza ? `<strong class="stay-entro">Cancella entro il ${GIORNO(v.scadenza)}</strong>` : ''}</div>
-    <div class="stay-photo"><span class="stato ${v.stato === 'Prenotato' ? 'ok' : ''}">${v.stato}</span>${foto ? `<img src="${foto}" alt="" loading="lazy">` : ''}</div></div>`;
+    <div class="stay-photo"><span class="stato ${confermato(v.stato) ? 'ok' : ''}">${v.stato}</span>${foto ? `<img src="${foto}" alt="" loading="lazy">` : ''}</div></div>`;
   const az = a.querySelector('.stay-actions'), m = matitaAlloggio(); m.onclick = () => { prima?.(); moduloAlloggio(d, v); }; az.append(m);
   if (v.link) { // tutta la card porta all'annuncio; il titolo è il link vero (tastiera e lettori di schermo)
     const l = el('a', '', nome); l.href = v.link; l.target = '_blank'; l.rel = 'noopener'; a.querySelector('b').replaceChildren(l); a.classList.add('link');

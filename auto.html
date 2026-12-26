@@ -51,7 +51,7 @@ const ICO = {
 const sv = (d, s = 16) => iconaSvg(d, s);
 // Foto delle auto (le cura chi gestisce il sito): per posizione nel foglio; "scala" e "giu" correggono l'inquadratura.
 const FOTO = [{ src: 'foto/auto/1.png' }, { src: 'foto/auto/2.png', scala: 1.2, giu: 10 }];
-const STATO = { 'Prenotato': 'ok' };
+const STATO = { 'Prenotato': 'ok', 'Pagato': 'ok' };
 function auto(riga, i, d) {
   const [nome, modello, totale, stato, link, ritiro, riconsegna, giorni, prezzoGiorno, aPersona, posti, bagagli, cambio, clima, franchigia, cauzione] = riga;
   const c = el('article', 'car'), f = FOTO[i] || {}, chip = (ico, v) => v === '' ? '' : `<span class="chip">${ico}${v}</span>`;
@@ -73,7 +73,7 @@ function auto(riga, i, d) {
 const CAMPI = ['nome', 'modello', 'totale', 'stato', 'link', 'ritiro', 'riconsegna', null, null, null, 'posti', 'bagagli', 'cambio', 'clima', 'franchigia', 'cauzione'];
 function modulo(riga) {
   const dato = riga ? Object.fromEntries(CAMPI.map((k, i) => [k, riga[i]])) : { stato: 'Da prenotare' };
-  const righe = [['nome', 'Nome (es. Auto 2, Quad)', 'text'], ['modello', 'Modello e noleggiatore', 'textarea'], ['stato', 'Stato', ['Da prenotare', 'Prenotato']], ['totale', 'Totale noleggio (€)', 'number'], ['link', 'Link maggiori informazioni', 'url'], ['ritiro', 'Ritiro (data, ora, luogo)', 'text'], ['riconsegna', 'Riconsegna', 'text'], [['posti', 'Posti', 'number'], ['bagagli', 'Bagagli', 'text']], [['cambio', 'Cambio (M/A)', ['', 'M', 'A']], ['clima', 'Clima', 'text']], [['franchigia', 'Franchigia (€)', 'number'], ['cauzione', 'Cauzione (€)', 'number']]];
+  const righe = [['nome', 'Nome (es. Auto 2, Quad)', 'text'], ['modello', 'Modello e noleggiatore', 'textarea'], ['stato', 'Stato', STATI], ['totale', 'Totale noleggio (€)', 'number'], ['link', 'Link maggiori informazioni', 'url'], ['ritiro', 'Ritiro (data, ora, luogo)', 'text'], ['riconsegna', 'Riconsegna', 'text'], [['posti', 'Posti', 'number'], ['bagagli', 'Bagagli', 'text']], [['cambio', 'Cambio (M/A)', ['', 'M', 'A']], ['clima', 'Clima', 'text']], [['franchigia', 'Franchigia (€)', 'number'], ['cauzione', 'Cauzione (€)', 'number']]];
   const vecchio = riga ? { nome: riga[0], modello: riga[1] } : null;
   formModale(riga ? 'Modifica veicolo' : 'Aggiungi veicolo', righe, dato, nuovo => scrivi('auto', { vecchio, nuovo }), riga && (() => scrivi('auto', { vecchio, nuovo: null })), ['nome']);
 }
