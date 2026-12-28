@@ -18,7 +18,6 @@
   .totale { margin: 0 0 16px; padding: 20px 16px; border-radius: 18px; background: var(--card); }
   .totale .grande { font-size: 36px; font-weight: 700; line-height: 1.1; }
   .totale .grande small { color: var(--muted); font-size: 15px; font-weight: 600; }
-  .card h3 { margin: 12px 0 0; color: var(--muted); font-size: 13px; font-weight: 600; }
   .totale .grande:last-child { margin-bottom: 0; }
   .voce span:first-child { flex: 1; }
   .voce:has(.stay-mod) { align-items: center; }
@@ -64,7 +63,7 @@ function movimenti(d, A, io) {
   return m;
 }
 function mieSpese(m, chi) {
-  const cent = x => EURO(Math.round(x * 100) / 100), mie = m.filter(x => x.per.includes(chi)), quota = x => x.tot / x.per.length, data = x => x.pagato / x.per.length;
+  const cent = x => EURO(Math.round(x * 100) / 100), mie = m.filter(x => x.per.includes(chi)), data = x => x.pagato / x.per.length;
   const saldo = {}; // > 0: quella persona deve dei soldi a chi guarda
   for (const x of m) if (x.chi) for (const p of x.per) {
     if (x.chi === chi && p !== chi) saldo[p] = (saldo[p] || 0) + data(x);
@@ -73,16 +72,12 @@ function mieSpese(m, chi) {
   const voce = (nome, sotto, valore) => { const r = el('div', 'voce'), s = el('span', '', nome); if (sotto) s.append(el('small', '', sotto)); r.append(s, el('b', '', cent(valore))); return r; };
   const spesa = (x, sotto, valore) => { const r = voce(x.nome, sotto, valore), m = el('button', 'stay-mod'); m.type = 'button'; m.setAttribute('aria-label', 'Modifica ' + x.nome); m.innerHTML = MATITA; m.onclick = x.modifica; r.append(m); return r; };
   const scheda = (titolo, contenuto) => { const c = el('section', 'card'), h = el('div', 'chead'); h.append(el('h2', '', titolo)); c.append(h, ...contenuto); root.append(c); };
-  const gruppo = (titolo, righe) => { if (!righe.length) return []; const g = el('div'); g.append(el('h3', '', titolo), ...righe); return [g]; }; // il div fa ripartire i divisori tra le voci
   const t = el('section', 'totale');
-  t.innerHTML = `<div class="grande">${cent(mie.reduce((s, x) => s + quota(x), 0))} <small>la tua quota</small></div>`;
+  t.innerHTML = `<div class="grande">${cent(m.filter(x => x.chi === chi).reduce((s, x) => s + x.pagato, 0))} <small>hai pagato</small></div>`;
   root.append(t);
   const debiti = Object.entries(saldo).filter(([, v]) => Math.abs(v) >= .01).map(([p, v]) => voce(v > 0 ? `${p} ti deve` : `Devi a ${p}`, '', Math.abs(v)));
   scheda('Saldi', debiti.length ? debiti : [el('div', 'voce', 'Siete in pari')]);
-  scheda('Spese', [
-    ...gruppo('Da pagare', mie.filter(x => x.tot - x.pagato >= .01).map(x => spesa(x, '', quota(x) - data(x)))),
-    ...gruppo('Pagate', mie.filter(x => x.pagato).map(x => spesa(x, x.chi ? `pagato da ${x.chi === chi ? 'te' : x.chi}` : '', data(x))))
-  ]);
+  scheda('Spese', mie.filter(x => x.pagato).map(x => spesa(x, x.chi ? `pagato da ${x.chi === chi ? 'te' : x.chi}` : '', data(x)))); // solo quello già pagato
 }
 const ridisegna = d => {
   const P = d.viaggio.persone || 1, nP = s => s[3] ? s[3].split(', ').length : P, // quante persone dividono la spesa
