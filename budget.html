@@ -47,19 +47,19 @@ function movimenti(d, A, io) {
   let cat = 'Voli e bus';
   const metti = (nome, per, tot, pagato, chi, modifica) => tot && m.push({ cat, nome, per: per.length ? per : PERSONE, tot, pagato, chi, modifica });
   for (const v of d.voli) { // i biglietti dello stesso volo pagati dalla stessa persona fanno una voce sola
-    const bus = v[0] === 'Bus', g = voli[[v[0], v[1], v[4], v[7], v[14]]] ||= { nome: `${bus ? 'Bus' : 'Volo ' + v[0].toLowerCase()} · ${GIORNO(v[1])}`, per: [], tot: 0, pagato: 0, chi: v[14], riga: v };
+    const bus = v[0] === 'Bus', g = voli[[v[0], v[1], v[4], v[7], v[14]]] ||= { nome: bus ? 'Bus' : 'Volo ' + v[0].toLowerCase(), per: [], tot: 0, pagato: 0, chi: v[14], riga: v };
     if (v[13] === io) g.riga = v; // la matita apre il biglietto di chi guarda
     if (v[13]) g.per.push(v[13]);
     g.tot += num(v[8]); if (v[7] === 'Pagato') g.pagato += num(v[8]);
   }
   for (const g of Object.values(voli)) metti(g.nome, g.per, g.tot, g.pagato, g.chi, () => moduloVolo(g.riga));
   cat = 'Alloggi';
-  for (const v of A.attivi) metti(`Alloggio ${v.tappa} · ${INTERVALLO(v.da, v.a)}`, [], num(v.prezzo), v.pagato, v.chi, () => moduloAlloggio(d, v));
+  for (const v of A.attivi) metti(`Alloggio ${v.tappa}`, [], num(v.prezzo), v.pagato, v.chi, () => moduloAlloggio(d, v));
   for (const v of A.cancellati) metti(`${v.tappa}, non restituito`, [], v.pagato, v.pagato, v.chi, () => moduloAlloggio(d, v));
   cat = 'Auto';
   for (const a of d.auto) metti(a[0], [], num(a[2]), a[3] === 'Pagato' ? num(a[2]) : 0, a[16], () => moduloAuto(a));
   cat = 'Altre spese';
-  for (const s of d.spese || []) { const per = s[3] ? s[3].split(', ') : PERSONE, tot = num(s[1]) * per.length; metti(s[0], per, tot, s[2] === 'Pagato' ? tot : 0, s[4], () => modulo(s)); }
+  for (const s of d.spese || []) { const per = s[3] ? s[3].split(', ') : PERSONE, tot = num(s[1]) * per.length; metti(s[0].replace(/\s*\([^)]*\b\d{1,2} (gen|dic)\b[^)]*\)/, ''), per, tot, s[2] === 'Pagato' ? tot : 0, s[4], () => modulo(s)); }
   return m;
 }
 const cent = x => EURO(Math.round(x * 100) / 100);
