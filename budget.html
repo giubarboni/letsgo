@@ -77,7 +77,11 @@ function mieSpese(m, chi) {
     if (p === chi && x.chi !== chi) saldo[x.chi] = (saldo[x.chi] || 0) - data(x);
   }
   const t = testata('Hai pagato', somma(m.filter(x => x.chi === chi))); // totale e saldi nella stessa scheda
-  const debiti = Object.entries(saldo).filter(([, v]) => Math.abs(v) >= .01).map(([p, v]) => voce(v > 0 ? `${p} → ${chi}` : `${chi} → ${p}`, '', Math.abs(v)));
+  const debiti = Object.entries(saldo).filter(([, v]) => Math.abs(v) >= .01).map(([p, v]) => { // la freccia va da chi deve a chi riceve; il nome di chi guarda è in grassetto
+    const r = voce('', '', Math.abs(v)), io = el('strong', '', chi);
+    r.firstChild.append(...v > 0 ? [`${p} → `, io] : [io, ` → ${p}`]);
+    return r;
+  });
   t.append(...debiti.length ? debiti : [el('div', 'voce', 'Siete in pari')]);
   scheda('Spese', m.filter(x => x.pagato && x.per.includes(chi)).map(x => spesa(x, x.chi ? `pagato da ${x.chi === chi ? 'te' : x.chi}` : '', data(x))));
 }
