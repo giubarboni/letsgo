@@ -28,7 +28,6 @@
   .voce small { display: block; color: var(--muted); font-size: 13px; }
   .voce b { white-space: nowrap; }
   .card .chead b { font-size: 17px; }
-  .card .btn-testo { margin-top: 8px; }
 </style>
 </head>
 <body data-page="budget">
@@ -37,7 +36,7 @@
 <script>
 // Voce di spesa (nel modulo il totale, nel database la quota a testa): aggiungere (riga assente) o modificare, scrive nel database tramite scrivi() (nav.js).
 function modulo(riga) {
-  const n = riga?.[3] ? riga[3].split(', ').length : PERSONE.length, dato = riga ? { voce: riga[0], importo: typeof riga[1] === 'number' ? Math.round(riga[1] * n * 100) / 100 : '', persone: riga[3] ? riga[3].split(', ') : null, pagatoDa: riga[4] } : {}, vecchio = riga ? { voce: riga[0] } : null;
+  const n = riga?.[3] ? riga[3].split(', ').length : PERSONE.length, dato = riga ? { voce: riga[0], importo: typeof riga[1] === 'number' ? Math.round(riga[1] * n * 100) / 100 : '', persone: riga[3] ? riga[3].split(', ') : null, pagatoDa: riga[4] } : { pagatoDa: io === 'Tutti' ? '' : io }, vecchio = riga ? { voce: riga[0] } : null;
   formModale(riga ? 'Modifica spesa' : 'Aggiungi spesa', [['voce', 'Voce', 'text'], ['importo', 'Totale (€)', 'number'], ['persone', 'Per chi', 'persone'], ['pagatoDa', 'Pagato da', ['', ...PERSONE]]], dato,
     nuovo => { if (!nuovo.persone.length) throw new Error('Scegli almeno una persona'); if (nuovo.persone.length === PERSONE.length) nuovo.persone = []; /* vuoto = tutti: resta valido se cambia il numero dei viaggiatori */ const importo = nuovo.importo === '' ? '' : nuovo.importo / (nuovo.persone.length || PERSONE.length); return scrivi('spesa', { vecchio, nuovo: { ...nuovo, importo, stato: 'Pagato' } }); }, riga && (() => scrivi('spesa', { vecchio, nuovo: null })), ['voce', 'pagatoDa']);
 }
@@ -66,7 +65,7 @@ function movimenti(d, A, io) {
 const cent = x => EURO(Math.round(x * 100) / 100);
 const voce = (nome, sotto, valore) => { const r = el('div', 'voce'), s = el('span', '', nome); if (sotto) s.append(el('small', '', sotto)); r.append(s, el('b', '', cent(valore))); return r; };
 const spesa = (x, sotto, valore) => { const r = voce(x.nome, sotto, valore), m = el('button', 'stay-mod'); m.type = 'button'; m.setAttribute('aria-label', 'Modifica ' + x.nome); m.innerHTML = MATITA; m.onclick = x.modifica; r.append(m); return r; };
-const scheda = (titolo, contenuto, totale) => { const c = el('section', 'card'), h = el('div', 'chead'); h.append(el('h2', '', titolo)); if (totale !== undefined) h.append(el('b', '', cent(totale))); c.append(h, ...contenuto); root.append(c); return c; };
+const scheda = (titolo, contenuto, totale) => { const c = el('section', 'card'), h = el('div', 'chead'); h.append(el('h2', '', titolo)); if (totale !== undefined) h.append(el('b', '', cent(totale))); c.append(h, ...contenuto); root.append(c); };
 const testata = (nome, valore, nota) => { const t = el('section', 'totale'); t.append(el('div', 'etichetta', nome), el('div', 'grande', cent(valore))); if (nota) t.append(el('p', '', nota)); root.append(t); return t; };
 const somma = xs => xs.reduce((s, x) => s + x.pagato, 0);
 function mieSpese(m, chi) {
@@ -87,6 +86,7 @@ function mieSpese(m, chi) {
 }
 const ridisegna = d => {
   const A = d.alloggi?.length ? alloggi(d) : { attivi: [], cancellati: [] };
+  aggiungiNelTitolo(aggiungi('Aggiungi spesa', () => modulo()));
   const barra = el('div', 'chips'); barra.setAttribute('role', 'tablist');
   for (const n of ['Tutti', ...PERSONE]) {
     const c = el('button', 'chip', n); c.type = 'button'; c.setAttribute('role', 'tab'); c.setAttribute('aria-selected', n === io);
@@ -101,9 +101,7 @@ const ridisegna = d => {
   testata('Avete speso', somma(pagate), `${cent(somma(pagate) / P)} a testa in media`);
   for (const cat of ['Voli e bus', 'Alloggi', 'Auto', 'Altre spese']) {
     const xs = pagate.filter(x => x.cat === cat);
-    if (!xs.length && cat !== 'Altre spese') continue;
-    const c = scheda(cat, xs.map(x => spesa(x, x.chi ? `pagato da ${x.chi}` : '', x.pagato)), somma(xs));
-    if (cat === 'Altre spese') c.append(aggiungi('Aggiungi spesa', () => modulo()));
+    if (xs.length) scheda(cat, xs.map(x => spesa(x, x.chi ? `pagato da ${x.chi}` : '', x.pagato)), somma(xs));
   }
 };
 pagina(ridisegna);
