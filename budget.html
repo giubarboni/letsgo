@@ -26,7 +26,7 @@
   .totale p { margin: 6px 0 12px; color: var(--muted); font-size: 14px; }
   .voce small .stato { margin-top: 4px; }
   .voce { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
-  .voce:first-of-type { border-top: 0; }
+  :not(.voce) + .voce { border-top: 0; } /* i divisori stanno solo tra una voce e l’altra */
   .voce small { display: block; color: var(--muted); font-size: 13px; }
   .voce b { white-space: nowrap; }
   .voce .btn { padding: 6px 10px; font-size: 13px; }
