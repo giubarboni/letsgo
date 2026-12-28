@@ -131,3 +131,12 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Gen
 .stay-more { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; font-size: 14px; } /* sta nella colonna del testo: la foto si allunga con lei */
 .stay-more[hidden] { display: none; }
 .stay.troppo { background: color-mix(in srgb, var(--avviso) 38%, var(--card)); }
+
+/* App sulla Home (iPhone): iOS calcola la pagina più corta dello schermo di quanto è alta la barra di stato, e sotto resta una fascia vuota.
+   100vh è invece lo schermo intero: tutto ciò che è fissato in basso si abbassa della differenza. Dove le due altezze coincidono non cambia nulla.
+   "html" davanti: deve vincere anche sugli stili scritti dentro le pagine. */
+@media (display-mode: standalone) and (max-width: 700px) {
+  html .page, html .zoom, html .panel, html .modal, html .dlg-ov { bottom: calc(100% - 100vh); }
+  html .panel { height: calc(100vh - env(safe-area-inset-top) - 8px); }
+  html .navbar { bottom: calc(100% - 100vh + max(0px, env(safe-area-inset-bottom) - 8px)); }
+}
