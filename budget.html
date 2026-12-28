@@ -15,6 +15,7 @@
 <title>Budget — LetsGo</title>
 <link rel="stylesheet" href="stile.css">
 <style>
+  .totale .grande + .voce { margin-top: 8px; }
   .totale p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
   .totale { margin: 0 0 16px; padding: 20px 16px; border-radius: 18px; background: var(--card); }
   .totale .grande { font-size: 36px; font-weight: 700; line-height: 1.1; }
@@ -34,11 +35,11 @@
 <main class="page" id="root"></main>
 <script src="nav.js"></script>
 <script>
-// Voce di spesa (a testa): aggiungere (riga assente) o modificare, scrive nel database tramite scrivi() (nav.js).
+// Voce di spesa (nel modulo il totale, nel database la quota a testa): aggiungere (riga assente) o modificare, scrive nel database tramite scrivi() (nav.js).
 function modulo(riga) {
-  const dato = riga ? { voce: riga[0], importo: riga[1], persone: riga[3] ? riga[3].split(', ') : null, pagatoDa: riga[4] } : {}, vecchio = riga ? { voce: riga[0] } : null;
-  formModale(riga ? 'Modifica spesa' : 'Aggiungi spesa', [['voce', 'Voce', 'text'], ['importo', 'A testa (€)', 'number'], ['persone', 'Per chi', 'persone'], ['pagatoDa', 'Pagato da', ['', ...PERSONE]]], dato,
-    nuovo => { if (!nuovo.persone.length) throw new Error('Scegli almeno una persona'); if (nuovo.persone.length === PERSONE.length) nuovo.persone = []; /* vuoto = tutti: resta valido se cambia il numero dei viaggiatori */ return scrivi('spesa', { vecchio, nuovo: { ...nuovo, stato: 'Pagato' } }); }, riga && (() => scrivi('spesa', { vecchio, nuovo: null })), ['voce', 'pagatoDa']);
+  const n = riga?.[3] ? riga[3].split(', ').length : PERSONE.length, dato = riga ? { voce: riga[0], importo: typeof riga[1] === 'number' ? Math.round(riga[1] * n * 100) / 100 : '', persone: riga[3] ? riga[3].split(', ') : null, pagatoDa: riga[4] } : {}, vecchio = riga ? { voce: riga[0] } : null;
+  formModale(riga ? 'Modifica spesa' : 'Aggiungi spesa', [['voce', 'Voce', 'text'], ['importo', 'Totale (€)', 'number'], ['persone', 'Per chi', 'persone'], ['pagatoDa', 'Pagato da', ['', ...PERSONE]]], dato,
+    nuovo => { if (!nuovo.persone.length) throw new Error('Scegli almeno una persona'); if (nuovo.persone.length === PERSONE.length) nuovo.persone = []; /* vuoto = tutti: resta valido se cambia il numero dei viaggiatori */ const importo = nuovo.importo === '' ? '' : nuovo.importo / (nuovo.persone.length || PERSONE.length); return scrivi('spesa', { vecchio, nuovo: { ...nuovo, importo, stato: 'Pagato' } }); }, riga && (() => scrivi('spesa', { vecchio, nuovo: null })), ['voce', 'pagatoDa']);
 }
 let io = localStorage.getItem('io') || 'Tutti'; // chi sta guardando: resta scelto sul telefono
 // Ogni spesa: nome, chi la divide, importo, quanto è già pagato e da chi.
@@ -66,7 +67,7 @@ const cent = x => EURO(Math.round(x * 100) / 100);
 const voce = (nome, sotto, valore) => { const r = el('div', 'voce'), s = el('span', '', nome); if (sotto) s.append(el('small', '', sotto)); r.append(s, el('b', '', cent(valore))); return r; };
 const spesa = (x, sotto, valore) => { const r = voce(x.nome, sotto, valore), m = el('button', 'stay-mod'); m.type = 'button'; m.setAttribute('aria-label', 'Modifica ' + x.nome); m.innerHTML = MATITA; m.onclick = x.modifica; r.append(m); return r; };
 const scheda = (titolo, contenuto, totale) => { const c = el('section', 'card'), h = el('div', 'chead'); h.append(el('h2', '', titolo)); if (totale !== undefined) h.append(el('b', '', cent(totale))); c.append(h, ...contenuto); root.append(c); return c; };
-const testata = (nome, valore, nota) => { const t = el('section', 'totale'); t.append(el('div', 'etichetta', nome), el('div', 'grande', cent(valore))); if (nota) t.append(el('p', '', nota)); root.append(t); };
+const testata = (nome, valore, nota) => { const t = el('section', 'totale'); t.append(el('div', 'etichetta', nome), el('div', 'grande', cent(valore))); if (nota) t.append(el('p', '', nota)); root.append(t); return t; };
 const somma = xs => xs.reduce((s, x) => s + x.pagato, 0);
 function mieSpese(m, chi) {
   const data = x => x.pagato / x.per.length;
@@ -75,9 +76,9 @@ function mieSpese(m, chi) {
     if (x.chi === chi && p !== chi) saldo[p] = (saldo[p] || 0) + data(x);
     if (p === chi && x.chi !== chi) saldo[x.chi] = (saldo[x.chi] || 0) - data(x);
   }
-  testata('Hai pagato', somma(m.filter(x => x.chi === chi)));
-  const debiti = Object.entries(saldo).filter(([, v]) => Math.abs(v) >= .01).map(([p, v]) => voce(v > 0 ? `${p} ti deve` : `Devi a ${p}`, '', Math.abs(v)));
-  scheda('Saldi', debiti.length ? debiti : [el('div', 'voce', 'Siete in pari')]);
+  const t = testata('Hai pagato', somma(m.filter(x => x.chi === chi))); // totale e saldi nella stessa scheda
+  const debiti = Object.entries(saldo).filter(([, v]) => Math.abs(v) >= .01).map(([p, v]) => voce(v > 0 ? `${p} → ${chi}` : `${chi} → ${p}`, '', Math.abs(v)));
+  t.append(...debiti.length ? debiti : [el('div', 'voce', 'Siete in pari')]);
   scheda('Spese', m.filter(x => x.pagato && x.per.includes(chi)).map(x => spesa(x, x.chi ? `pagato da ${x.chi === chi ? 'te' : x.chi}` : '', data(x))));
 }
 const ridisegna = d => {
