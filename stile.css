@@ -28,9 +28,9 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Gen
   body { padding-right: 68px; }
 }
 
-/* Mobile: capsula flottante in basso, a 8px dal bordo inferiore del viewport: nel browser sta sopra la sua barra, nell'app dalla Home scende fino al bordo (niente margine per l'area di sicurezza) */
+/* Mobile: capsula flottante in basso. Nell'app dalla Home si alza di metà dell'area di sicurezza, per lasciare libera la barra Home dell'iPhone; nel browser resta a 4px dal bordo */
 @media (max-width: 700px) {
-  .navbar { top: auto; bottom: 0; width: min(calc(100vw - 32px), 420px); justify-content: space-evenly; gap: 0; padding: 0 8px; pointer-events: none; } /* capsula quasi a tutta larghezza, icone distribuite */
+  .navbar { top: auto; bottom: calc(env(safe-area-inset-bottom) / 2); width: min(calc(100vw - 32px), 320px); justify-content: space-evenly; gap: 0; padding: 0 8px; pointer-events: none; } /* capsula stretta, icone distribuite */
   .navbar a { width: 44px; height: 44px; pointer-events: auto; }
   .navbar::before { inset: 4px 0; border-radius: 999px; clip-path: none; pointer-events: auto; }
 }
@@ -40,7 +40,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Gen
 /* Mobile: navbar in basso, quindi spazio sotto e non sopra. Scorre il contenitore .page e non il documento: così Safari non fa comparire/sparire la sua barra e la navbar non si muove (come nella mappa). */
 @media (max-width: 700px) {
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-  .page { position: fixed; inset: 0; max-width: none; margin: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: calc(env(safe-area-inset-top) + 16px) 16px calc(var(--nav) + 24px); }
+  .page { position: fixed; inset: 0; max-width: none; margin: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: calc(env(safe-area-inset-top) + 16px) 16px calc(var(--nav) + env(safe-area-inset-bottom) / 2 + 24px); }
 }
 .ptitle { margin: 0 0 16px; font-size: 32px; }
 .ptitle.con-azione { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

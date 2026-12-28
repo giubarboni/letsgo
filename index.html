@@ -37,7 +37,7 @@
     .phead { padding: 12px 24px; touch-action: none; cursor: grab; }
     .panel h1 { margin: 12px 0 0; } /* sta sotto l'handle: anche col pannello tutto giù resta sopra la navbar (snaps usa l'altezza di .phead) */
     .grab { display: block; margin: 0 auto; }
-    .plist { padding-bottom: calc(var(--nav) + 8px); } /* il pannello arriva fino al bordo: la navbar in basso ne copre l'ultima parte */
+    .plist { padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom) / 2 + 8px); } /* il pannello arriva fino al bordo: la navbar in basso ne copre l'ultima parte */
     }
   .locate { position: fixed; z-index: 6; top: 16px; right: 16px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--ink); box-shadow: 0 4px 16px rgba(60, 45, 20, .18); cursor: pointer; }
   .locate[hidden] { display: none; }
