@@ -67,7 +67,7 @@ function biglietto(riga, d) {
   const az = t.querySelector('.actions');
   if (linkCarta) bottoni(az, [[doc, linkCarta]]);
   if (!(bus && linkCarta)) az.append(caricaCarta(riga, linkCarta ? 'Sostituisci' : `Aggiungi ${doc.toLowerCase()}`)); // il biglietto del bus non si sostituisce
-  const m = el('button', 'btn', 'Modifica'); m.type = 'button'; m.onclick = () => modulo(d, riga); t.querySelector('.actions').append(m);
+  const m = el('button', 'btn', 'Modifica'); m.type = 'button'; m.onclick = () => moduloVolo(riga); t.querySelector('.actions').append(m);
   return t;
 }
 // la tacca sta sulla linea tratteggiata, all'inizio della parte bassa: si ricalcola se cambia la larghezza
@@ -97,18 +97,11 @@ function caricaCarta(riga, label) {
   };
   const w = el('span'); w.style.display = 'contents'; w.append(b, inp); return w;
 }
-const CAMPI = ['volo', 'data', 'da', 'a', 'numero', 'oraP', 'oraA', 'stato', 'prezzo', 'linkCarta', 'linkInfo', 'bagagli', 'infoBagagli', 'passeggero', 'pagatoDa'];
-function modulo(d, riga) {
-  const dato = riga ? Object.fromEntries(CAMPI.map((k, i) => [k, riga[i]])) : { volo: scheda === 'Bus' ? 'Bus' : 'Andata', stato: 'Da prenotare' };
-  const righe = [['volo', 'Tipo', ['Andata', 'Ritorno', 'Altro', 'Bus']], riga ? ['passeggero', 'Passeggero', PERSONE] : ['passeggeri', 'Passeggeri', 'persone'], ['data', 'Data', 'date'], [['da', 'Da', 'text'], ['a', 'A', 'text']], ['numero', 'Numero volo', 'text'], [['oraP', 'Ora partenza', 'time'], ['oraA', 'Ora arrivo', 'time']], ['stato', 'Stato', STATI], ['pagatoDa', 'Pagato da (obbligatorio se Pagato)', ['', ...PERSONE]], ['prezzo', 'Prezzo (€)', 'number'], ['linkCarta', 'Link carta d’imbarco', 'url'], ['linkInfo', 'Link maggiori informazioni', 'url'], ['bagagli', 'Bagagli (n.)', 'number'], ['infoBagagli', 'Info bagagli, una per riga', 'textarea']];
-  const vecchio = riga ? { volo: riga[0], data: riga[1], numero: riga[4], passeggero: riga[13] } : null;
-  formModale(riga ? 'Modifica biglietto' : 'Aggiungi biglietto', righe, dato, nuovo => scrivi('volo', { vecchio, nuovo }), riga && (() => scrivi('volo', { vecchio, nuovo: null })), ['data', 'da', 'a']);
-}
 const schedaDaIndirizzo = () => location.hash === '#bus' ? 'Bus' : 'Voli';
 let scelta = 'Tutti', scheda = schedaDaIndirizzo(); // chip e tab scelte: restano quando la pagina si ridisegna
 const disegnaPagina = d => {
   root.append(tabViaggio(scheda));
-  aggiungiNelTitolo(aggiungi(scheda === 'Bus' ? 'Aggiungi bus' : 'Aggiungi volo', () => modulo(d)));
+  aggiungiNelTitolo(aggiungi(scheda === 'Bus' ? 'Aggiungi bus' : 'Aggiungi volo', () => moduloVolo(undefined, scheda === 'Bus' ? 'Bus' : 'Andata')));
   // Un biglietto per persona: tab di chip ("Tutti" + una per passeggero); le righe senza nome vanno sotto "Tutti"
   const per = {};
   for (const v of d.voli.filter(v => isBus(v) === (scheda === 'Bus'))) (per[v[13] || 'Tutti'] ||= []).push(v);

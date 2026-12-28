@@ -66,19 +66,11 @@ function auto(riga, i, d) {
       <div class="actions"></div>
     </div>`;
   bottoni(c.querySelector('.actions'), [['Maggiori informazioni', link]]);
-  const m = el('button', 'btn', 'Modifica'); m.type = 'button'; m.onclick = () => modulo(riga); c.querySelector('.actions').append(m);
+  const m = el('button', 'btn', 'Modifica'); m.type = 'button'; m.onclick = () => moduloAuto(riga); c.querySelector('.actions').append(m);
   return c;
 }
-// Aggiungere (riga assente) o modificare un veicolo: scrive nel database tramite scrivi() (nav.js). Giorni, prezzo al giorno e a persona li calcola l'API.
-const CAMPI = ['nome', 'modello', 'totale', 'stato', 'link', 'ritiro', 'riconsegna', null, null, null, 'posti', 'bagagli', 'cambio', 'clima', 'franchigia', 'cauzione', 'pagatoDa'];
-function modulo(riga) {
-  const dato = riga ? Object.fromEntries(CAMPI.map((k, i) => [k, riga[i]])) : { stato: 'Da prenotare' };
-  const righe = [['nome', 'Nome (es. Auto 2, Quad)', 'text'], ['modello', 'Modello e noleggiatore', 'textarea'], ['stato', 'Stato', STATI], ['pagatoDa', 'Pagato da (obbligatorio se Pagato)', ['', ...PERSONE]], ['totale', 'Totale noleggio (€)', 'number'], ['link', 'Link maggiori informazioni', 'url'], ['ritiro', 'Ritiro (data, ora, luogo)', 'text'], ['riconsegna', 'Riconsegna', 'text'], [['posti', 'Posti', 'number'], ['bagagli', 'Bagagli', 'text']], [['cambio', 'Cambio (M/A)', ['', 'M', 'A']], ['clima', 'Clima', 'text']], [['franchigia', 'Franchigia (€)', 'number'], ['cauzione', 'Cauzione (€)', 'number']]];
-  const vecchio = riga ? { nome: riga[0], modello: riga[1] } : null;
-  formModale(riga ? 'Modifica veicolo' : 'Aggiungi veicolo', righe, dato, nuovo => scrivi('auto', { vecchio, nuovo }), riga && (() => scrivi('auto', { vecchio, nuovo: null })), ['nome']);
-}
 pagina(d => {
-  aggiungiNelTitolo(aggiungi('Aggiungi veicolo', () => modulo()));
+  aggiungiNelTitolo(aggiungi('Aggiungi veicolo', () => moduloAuto()));
   const cars = el('div', 'cars'); d.auto.forEach((a, i) => cars.append(auto(a, i, d))); root.append(cars);
 });
 </script>

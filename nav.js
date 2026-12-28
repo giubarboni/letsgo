@@ -306,6 +306,21 @@ const pagina = disegna => {
 // Offline: dopo la prima apertura con rete il sito resta sul telefono (sw.js).
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage('foto')).catch(() => {});
 
+const CAMPI_VOLO = ['volo', 'data', 'da', 'a', 'numero', 'oraP', 'oraA', 'stato', 'prezzo', 'linkCarta', 'linkInfo', 'bagagli', 'infoBagagli', 'passeggero', 'pagatoDa'];
+function moduloVolo(riga, tipo = 'Andata') {
+  const dato = riga ? Object.fromEntries(CAMPI_VOLO.map((k, i) => [k, riga[i]])) : { volo: tipo, stato: 'Da prenotare' };
+  const righe = [['volo', 'Tipo', ['Andata', 'Ritorno', 'Altro', 'Bus']], riga ? ['passeggero', 'Passeggero', PERSONE] : ['passeggeri', 'Passeggeri', 'persone'], ['data', 'Data', 'date'], [['da', 'Da', 'text'], ['a', 'A', 'text']], ['numero', 'Numero volo', 'text'], [['oraP', 'Ora partenza', 'time'], ['oraA', 'Ora arrivo', 'time']], ['stato', 'Stato', STATI], ['pagatoDa', 'Pagato da (obbligatorio se Pagato)', ['', ...PERSONE]], ['prezzo', 'Prezzo (€)', 'number'], ['linkCarta', 'Link carta d’imbarco', 'url'], ['linkInfo', 'Link maggiori informazioni', 'url'], ['bagagli', 'Bagagli (n.)', 'number'], ['infoBagagli', 'Info bagagli, una per riga', 'textarea']];
+  const vecchio = riga ? { volo: riga[0], data: riga[1], numero: riga[4], passeggero: riga[13] } : null;
+  formModale(riga ? 'Modifica biglietto' : 'Aggiungi biglietto', righe, dato, nuovo => scrivi('volo', { vecchio, nuovo }), riga && (() => scrivi('volo', { vecchio, nuovo: null })), ['data', 'da', 'a']);
+}
+// Aggiungere (riga assente) o modificare un veicolo: scrive nel database tramite scrivi() (nav.js). Giorni, prezzo al giorno e a persona li calcola l'API.
+const CAMPI_AUTO = ['nome', 'modello', 'totale', 'stato', 'link', 'ritiro', 'riconsegna', null, null, null, 'posti', 'bagagli', 'cambio', 'clima', 'franchigia', 'cauzione', 'pagatoDa'];
+function moduloAuto(riga) {
+  const dato = riga ? Object.fromEntries(CAMPI_AUTO.map((k, i) => [k, riga[i]])) : { stato: 'Da prenotare' };
+  const righe = [['nome', 'Nome (es. Auto 2, Quad)', 'text'], ['modello', 'Modello e noleggiatore', 'textarea'], ['stato', 'Stato', STATI], ['pagatoDa', 'Pagato da (obbligatorio se Pagato)', ['', ...PERSONE]], ['totale', 'Totale noleggio (€)', 'number'], ['link', 'Link maggiori informazioni', 'url'], ['ritiro', 'Ritiro (data, ora, luogo)', 'text'], ['riconsegna', 'Riconsegna', 'text'], [['posti', 'Posti', 'number'], ['bagagli', 'Bagagli', 'text']], [['cambio', 'Cambio (M/A)', ['', 'M', 'A']], ['clima', 'Clima', 'text']], [['franchigia', 'Franchigia (€)', 'number'], ['cauzione', 'Cauzione (€)', 'number']]];
+  const vecchio = riga ? { nome: riga[0], modello: riga[1] } : null;
+  formModale(riga ? 'Modifica veicolo' : 'Aggiungi veicolo', righe, dato, nuovo => scrivi('auto', { vecchio, nuovo }), riga && (() => scrivi('auto', { vecchio, nuovo: null })), ['nome']);
+}
 // Aggiungere (v assente) o modificare un alloggio: scrive nel database tramite scrivi() (nav.js).
 function moduloAlloggio(d, v, base = {}) {
   const nomi = [...new Set(soste(d).map(t => t.nome))], dato = { tappa: v?.tappa ?? base.tappa, struttura: v?.struttura, link: v?.link, arrivo: v?.da ?? base.arrivo, partenza: v?.a ?? base.partenza, stato: v?.stato ?? 'Da prenotare', prezzo: v?.prezzo, pagato: v?.pagato || '', chi: v?.chi, scadenza: v?.scadenza };
