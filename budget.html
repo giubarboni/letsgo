@@ -15,21 +15,17 @@
 <title>Budget — LetsGo</title>
 <link rel="stylesheet" href="stile.css">
 <style>
+  .totale p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
   .totale { margin: 0 0 16px; padding: 20px 16px; border-radius: 18px; background: var(--card); }
   .totale .grande { font-size: 36px; font-weight: 700; line-height: 1.1; }
-  .totale .grande small { color: var(--muted); font-size: 15px; font-weight: 600; }
-  .totale .grande:last-child { margin-bottom: 0; }
   .voce span:first-child { flex: 1; }
   .voce:has(.stay-mod) { align-items: center; }
   .voce .stay-mod { position: static; flex: none; align-self: center; background: color-mix(in srgb, var(--ink) 6%, transparent); }
   .totale .etichetta { margin-bottom: 4px; color: var(--muted); font-size: 15px; font-weight: 600; }
-  .totale p { margin: 6px 0 12px; color: var(--muted); font-size: 14px; }
-  .voce small .stato { margin-top: 4px; }
   .voce { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
   :not(.voce) + .voce { border-top: 0; } /* i divisori stanno solo tra una voce e l’altra */
   .voce small { display: block; color: var(--muted); font-size: 13px; }
   .voce b { white-space: nowrap; }
-  .voce .btn { padding: 6px 10px; font-size: 13px; }
   .card .chead b { font-size: 17px; }
   .card .btn-testo { margin-top: 8px; }
 </style>
@@ -38,18 +34,18 @@
 <main class="page" id="root"></main>
 <script src="nav.js"></script>
 <script>
-const somma = (xs, f) => xs.reduce((s, x) => s + (typeof f(x) === 'number' ? f(x) : 0), 0);
 // Voce di spesa (a testa): aggiungere (riga assente) o modificare, scrive nel database tramite scrivi() (nav.js).
 function modulo(riga) {
-  const dato = riga ? { voce: riga[0], importo: riga[1], stato: riga[2], persone: riga[3] ? riga[3].split(', ') : null, pagatoDa: riga[4] } : { stato: 'Da prenotare' }, vecchio = riga ? { voce: riga[0] } : null;
-  formModale(riga ? 'Modifica spesa' : 'Aggiungi spesa', [['voce', 'Voce', 'text'], ['importo', 'A testa (€)', 'number'], ['persone', 'Per chi', 'persone'], ['stato', 'Stato', STATI], ['pagatoDa', 'Pagato da (obbligatorio se Pagato)', ['', ...PERSONE]]], dato,
-    nuovo => { if (!nuovo.persone.length) throw new Error('Scegli almeno una persona'); if (nuovo.persone.length === PERSONE.length) nuovo.persone = []; /* vuoto = tutti: resta valido se cambia il numero dei viaggiatori */ return scrivi('spesa', { vecchio, nuovo }); }, riga && (() => scrivi('spesa', { vecchio, nuovo: null })), ['voce']);
+  const dato = riga ? { voce: riga[0], importo: riga[1], persone: riga[3] ? riga[3].split(', ') : null, pagatoDa: riga[4] } : {}, vecchio = riga ? { voce: riga[0] } : null;
+  formModale(riga ? 'Modifica spesa' : 'Aggiungi spesa', [['voce', 'Voce', 'text'], ['importo', 'A testa (€)', 'number'], ['persone', 'Per chi', 'persone'], ['pagatoDa', 'Pagato da', ['', ...PERSONE]]], dato,
+    nuovo => { if (!nuovo.persone.length) throw new Error('Scegli almeno una persona'); if (nuovo.persone.length === PERSONE.length) nuovo.persone = []; /* vuoto = tutti: resta valido se cambia il numero dei viaggiatori */ return scrivi('spesa', { vecchio, nuovo: { ...nuovo, stato: 'Pagato' } }); }, riga && (() => scrivi('spesa', { vecchio, nuovo: null })), ['voce', 'pagatoDa']);
 }
 let io = localStorage.getItem('io') || 'Tutti'; // chi sta guardando: resta scelto sul telefono
 // Ogni spesa: nome, chi la divide, importo, quanto è già pagato e da chi.
 function movimenti(d, A, io) {
   const num = n => typeof n === 'number' ? n : 0, m = [], voli = {};
-  const metti = (nome, per, tot, pagato, chi, modifica) => tot && m.push({ nome, per: per.length ? per : PERSONE, tot, pagato, chi, modifica });
+  let cat = 'Voli e bus';
+  const metti = (nome, per, tot, pagato, chi, modifica) => tot && m.push({ cat, nome, per: per.length ? per : PERSONE, tot, pagato, chi, modifica });
   for (const v of d.voli) { // i biglietti dello stesso volo pagati dalla stessa persona fanno una voce sola
     const bus = v[0] === 'Bus', g = voli[[v[0], v[1], v[4], v[7], v[14]]] ||= { nome: `${bus ? 'Bus' : 'Volo ' + v[0].toLowerCase()} · ${GIORNO(v[1])}`, per: [], tot: 0, pagato: 0, chi: v[14], riga: v };
     if (v[13] === io) g.riga = v; // la matita apre il biglietto di chi guarda
@@ -57,32 +53,35 @@ function movimenti(d, A, io) {
     g.tot += num(v[8]); if (v[7] === 'Pagato') g.pagato += num(v[8]);
   }
   for (const g of Object.values(voli)) metti(g.nome, g.per, g.tot, g.pagato, g.chi, () => moduloVolo(g.riga));
+  cat = 'Alloggi';
   for (const v of A.attivi) metti(`Alloggio ${v.tappa} · ${INTERVALLO(v.da, v.a)}`, [], num(v.prezzo), v.pagato, v.chi, () => moduloAlloggio(d, v));
   for (const v of A.cancellati) metti(`${v.tappa}, non restituito`, [], v.pagato, v.pagato, v.chi, () => moduloAlloggio(d, v));
+  cat = 'Auto';
   for (const a of d.auto) metti(a[0], [], num(a[2]), a[3] === 'Pagato' ? num(a[2]) : 0, a[16], () => moduloAuto(a));
+  cat = 'Altre spese';
   for (const s of d.spese || []) { const per = s[3] ? s[3].split(', ') : PERSONE, tot = num(s[1]) * per.length; metti(s[0], per, tot, s[2] === 'Pagato' ? tot : 0, s[4], () => modulo(s)); }
   return m;
 }
+const cent = x => EURO(Math.round(x * 100) / 100);
+const voce = (nome, sotto, valore) => { const r = el('div', 'voce'), s = el('span', '', nome); if (sotto) s.append(el('small', '', sotto)); r.append(s, el('b', '', cent(valore))); return r; };
+const spesa = (x, sotto, valore) => { const r = voce(x.nome, sotto, valore), m = el('button', 'stay-mod'); m.type = 'button'; m.setAttribute('aria-label', 'Modifica ' + x.nome); m.innerHTML = MATITA; m.onclick = x.modifica; r.append(m); return r; };
+const scheda = (titolo, contenuto, totale) => { const c = el('section', 'card'), h = el('div', 'chead'); h.append(el('h2', '', titolo)); if (totale !== undefined) h.append(el('b', '', cent(totale))); c.append(h, ...contenuto); root.append(c); return c; };
+const testata = (nome, valore, nota) => { const t = el('section', 'totale'); t.append(el('div', 'etichetta', nome), el('div', 'grande', cent(valore))); if (nota) t.append(el('p', '', nota)); root.append(t); };
+const somma = xs => xs.reduce((s, x) => s + x.pagato, 0);
 function mieSpese(m, chi) {
-  const cent = x => EURO(Math.round(x * 100) / 100), mie = m.filter(x => x.per.includes(chi)), data = x => x.pagato / x.per.length;
+  const data = x => x.pagato / x.per.length;
   const saldo = {}; // > 0: quella persona deve dei soldi a chi guarda
   for (const x of m) if (x.chi) for (const p of x.per) {
     if (x.chi === chi && p !== chi) saldo[p] = (saldo[p] || 0) + data(x);
     if (p === chi && x.chi !== chi) saldo[x.chi] = (saldo[x.chi] || 0) - data(x);
   }
-  const voce = (nome, sotto, valore) => { const r = el('div', 'voce'), s = el('span', '', nome); if (sotto) s.append(el('small', '', sotto)); r.append(s, el('b', '', cent(valore))); return r; };
-  const spesa = (x, sotto, valore) => { const r = voce(x.nome, sotto, valore), m = el('button', 'stay-mod'); m.type = 'button'; m.setAttribute('aria-label', 'Modifica ' + x.nome); m.innerHTML = MATITA; m.onclick = x.modifica; r.append(m); return r; };
-  const scheda = (titolo, contenuto) => { const c = el('section', 'card'), h = el('div', 'chead'); h.append(el('h2', '', titolo)); c.append(h, ...contenuto); root.append(c); };
-  const t = el('section', 'totale');
-  t.innerHTML = `<div class="etichetta">Hai pagato</div><div class="grande">${cent(m.filter(x => x.chi === chi).reduce((s, x) => s + x.pagato, 0))}</div>`;
-  root.append(t);
+  testata('Hai pagato', somma(m.filter(x => x.chi === chi)));
   const debiti = Object.entries(saldo).filter(([, v]) => Math.abs(v) >= .01).map(([p, v]) => voce(v > 0 ? `${p} ti deve` : `Devi a ${p}`, '', Math.abs(v)));
   scheda('Saldi', debiti.length ? debiti : [el('div', 'voce', 'Siete in pari')]);
-  scheda('Spese', mie.filter(x => x.pagato).map(x => spesa(x, x.chi ? `pagato da ${x.chi === chi ? 'te' : x.chi}` : '', data(x)))); // solo quello già pagato
+  scheda('Spese', m.filter(x => x.pagato && x.per.includes(chi)).map(x => spesa(x, x.chi ? `pagato da ${x.chi === chi ? 'te' : x.chi}` : '', data(x))));
 }
 const ridisegna = d => {
-  const P = d.viaggio.persone || 1, nP = s => s[3] ? s[3].split(', ').length : P, // quante persone dividono la spesa
-    A = d.alloggi?.length ? alloggi(d) : { attivi: [], cancellati: [] }, spese = d.spese || [];
+  const A = d.alloggi?.length ? alloggi(d) : { attivi: [], cancellati: [] };
   const barra = el('div', 'chips'); barra.setAttribute('role', 'tablist');
   for (const n of ['Tutti', ...PERSONE]) {
     const c = el('button', 'chip', n); c.type = 'button'; c.setAttribute('role', 'tab'); c.setAttribute('aria-selected', n === io);
@@ -90,39 +89,17 @@ const ridisegna = d => {
     barra.append(c);
   }
   root.append(barra);
-  if (io !== 'Tutti') return mieSpese(movimenti(d, A, io), io);
-  // Totale = tutto quello che si prevede di spendere, diviso in: pagato, prenotato ma da pagare, da prenotare.
-  const perso = somma(A.cancellati, v => v.pagato); // i cancellati contano per quanto non restituito
-  // voci = [importo, pagato, prenotato da pagare]
-  const conta = (nome, voci) => [nome, somma(voci, x => x[0]), somma(voci, x => x[1]), somma(voci, x => x[2])];
-  const da = (importo, stato) => { const n = typeof importo === 'number' ? importo : 0; return [n, stato === 'Pagato' ? n : 0, stato === 'Prenotato' ? n : 0]; };
-  const cat = [
-    conta('Voli e bus', d.voli.map(v => da(v[8], v[7]))),
-    conta('Alloggi', [...A.attivi.map(v => { const n = typeof v.prezzo === 'number' ? v.prezzo : 0; return [n, v.pagato, confermato(v.stato) ? n - v.pagato : 0]; }), [perso, perso, 0]]), // gli acconti contano come pagati
-    conta('Auto', d.auto.map(a => da(a[2], a[3]))),
-    conta('Altre spese', spese.map(s => da(s[1] * nP(s), s[2])))
-  ];
-  const [, tot, pag, pren] = conta('', cat.map(c => c.slice(1))), aT = x => EURO(Math.round(x / P * 100) / 100);
-  const righe = (tt, pp, pr, f) => [['Pagato', pp], ['Prenotato, da pagare', pr], ['Da prenotare', tt - pp - pr]].map(([n, x]) => `<div class="voce"><span>${n}</span><b>${f(x)}</b></div>`).join('');
-  const t = el('section', 'totale');
-  t.innerHTML = `<div class="grande">${aT(tot)} <small>a testa</small></div><p>Totale per ${P} persone: ${EURO(Math.round(tot))}</p>${righe(tot, pag, pren, aT)}`;
-  root.append(t);
-  for (const [nome, tt, pp, pr] of cat.slice(0, 3)) {
-    const c = el('section', 'card'), h = el('div', 'chead');
-    h.innerHTML = `<h2>${nome}</h2><b>${aT(tt)}</b>`; c.append(h);
-    c.insertAdjacentHTML('beforeend', `<div class="voce"><span>Totale<small>per ${P} persone</small></span><b>${EURO(Math.round(tt))}</b></div>${righe(tt, pp, pr, x => EURO(Math.round(x)))}`);
-    if (nome === 'Alloggi' && perso) c.insertAdjacentHTML('beforeend', `<div class="voce"><span>Di cui non restituito<small>dagli alloggi cancellati</small></span><b>${EURO(perso)}</b></div>`);
-    root.append(c);
+  const m = movimenti(d, A, io);
+  if (io !== 'Tutti') return mieSpese(m, io);
+  // Tutti: solo le spese già sostenute, a cifra intera, divise per categoria.
+  const pagate = m.filter(x => x.pagato), P = d.viaggio.persone || 1;
+  testata('Avete speso', somma(pagate), `${cent(somma(pagate) / P)} a testa in media`);
+  for (const cat of ['Voli e bus', 'Alloggi', 'Auto', 'Altre spese']) {
+    const xs = pagate.filter(x => x.cat === cat);
+    if (!xs.length && cat !== 'Altre spese') continue;
+    const c = scheda(cat, xs.map(x => spesa(x, x.chi ? `pagato da ${x.chi}` : '', x.pagato)), somma(xs));
+    if (cat === 'Altre spese') c.append(aggiungi('Aggiungi spesa', () => modulo()));
   }
-  const c = el('section', 'card'), h = el('div', 'chead');
-  h.innerHTML = `<h2>Altre spese</h2><b>${aT(cat[3][1])}</b>`; c.append(h);
-  const ordine = s => STATI.indexOf(s[2] || STATI[0]); // prima quello che resta da fare
-  for (const s of [...spese].sort((x, y) => ordine(x) - ordine(y))) {
-    const r = el('div', 'voce'), b = el('button', 'btn', 'Modifica'); b.type = 'button'; b.onclick = () => modulo(s);
-    r.innerHTML = `<span>${s[0]}<small><span class="stato ${s[2] === 'Pagato' ? 'ok' : ''}">${s[2] === 'Prenotato' ? 'Da pagare' : s[2] || 'Da prenotare'}</span> · ${s[3] || 'tutti'}${s[4] ? ' · pagato da ' + s[4] : ''}</small></span>`; const q = el('b', '', EURO(s[1])); r.append(q, b); c.append(r);
-  }
-  c.append(aggiungi('Aggiungi spesa', () => modulo()));
-  root.append(c);
 };
 pagina(ridisegna);
 </script>
