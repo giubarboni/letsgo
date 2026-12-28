@@ -15,17 +15,17 @@
 <title>Budget — LetsGo</title>
 <link rel="stylesheet" href="stile.css">
 <style>
-  .totale .grande + .voce { margin-top: 8px; }
+  .totale h2 { margin: 20px 0 0; font-size: 17px; }
   .totale p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
   .totale { margin: 0 0 16px; padding: 20px 16px; border-radius: 18px; background: var(--card); }
   .totale .grande { font-size: 36px; font-weight: 700; line-height: 1.1; }
-  .voce span:first-child { flex: 1; }
+  .voce span:first-child { flex: 1; font-weight: 450; }
   .voce:has(.stay-mod) { align-items: center; }
   .voce .stay-mod { position: static; flex: none; align-self: center; background: color-mix(in srgb, var(--ink) 6%, transparent); }
   .totale .etichetta { margin-bottom: 4px; color: var(--muted); font-size: 15px; font-weight: 600; }
   .voce { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
   :not(.voce) + .voce { border-top: 0; } /* i divisori stanno solo tra una voce e l’altra */
-  .voce small { display: block; color: color-mix(in srgb, var(--muted) 75%, var(--card)); font-size: 13px; }
+  .voce small { display: block; color: color-mix(in srgb, var(--muted) 75%, var(--card)); font-size: 13px; font-weight: 400; }
   .voce b { white-space: nowrap; }
   .card .chead b { font-size: 17px; }
 </style>
@@ -81,7 +81,7 @@ function mieSpese(m, chi) {
     r.firstChild.append(...v > 0 ? [`${p} → `, io] : [io, ` → ${p}`]);
     return r;
   });
-  t.append(...debiti.length ? debiti : [el('div', 'voce', 'Siete in pari')]);
+  t.append(el('h2', '', 'Saldi'), ...debiti.length ? debiti : [el('div', 'voce', 'Siete in pari')]);
   scheda('Spese', m.filter(x => x.pagato && x.per.includes(chi)).map(x => spesa(x, x.chi ? `pagato da ${x.chi === chi ? 'te' : x.chi}` : '', data(x))));
 }
 const ridisegna = d => {

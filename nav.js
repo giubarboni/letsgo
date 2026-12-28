@@ -306,10 +306,10 @@ const pagina = disegna => {
 // Offline: dopo la prima apertura con rete il sito resta sul telefono (sw.js).
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage('foto')).catch(() => {});
 
-const CAMPI_VOLO = ['volo', 'data', 'da', 'a', 'numero', 'oraP', 'oraA', 'stato', 'prezzo', 'linkCarta', 'linkInfo', 'bagagli', 'infoBagagli', 'passeggero', 'pagatoDa'];
+const CAMPI_VOLO = ['volo', 'data', 'da', 'a', 'numero', 'oraP', 'oraA', 'stato', 'prezzo', 'linkCarta', 'linkInfo', 'bagagli', 'infoBagagli', 'passeggero', 'pagatoDa', 'prenotazione'];
 function moduloVolo(riga, tipo = 'Andata') {
   const dato = riga ? Object.fromEntries(CAMPI_VOLO.map((k, i) => [k, riga[i]])) : { volo: tipo, stato: 'Da prenotare' };
-  const righe = [['volo', 'Tipo', ['Andata', 'Ritorno', 'Altro', 'Bus']], riga ? ['passeggero', 'Passeggero', PERSONE] : ['passeggeri', 'Passeggeri', 'persone'], ['data', 'Data', 'date'], [['da', 'Da', 'text'], ['a', 'A', 'text']], ['numero', 'Numero volo', 'text'], [['oraP', 'Ora partenza', 'time'], ['oraA', 'Ora arrivo', 'time']], ['stato', 'Stato', STATI], ['pagatoDa', 'Pagato da (obbligatorio se Pagato)', ['', ...PERSONE]], ['prezzo', 'Prezzo (€)', 'number'], ['linkCarta', 'Link carta d’imbarco', 'url'], ['linkInfo', 'Link maggiori informazioni', 'url'], ['bagagli', 'Bagagli (n.)', 'number'], ['infoBagagli', 'Info bagagli, una per riga', 'textarea']];
+  const righe = [['volo', 'Tipo', ['Andata', 'Ritorno', 'Altro', 'Bus']], riga ? ['passeggero', 'Passeggero', PERSONE] : ['passeggeri', 'Passeggeri', 'persone'], ['data', 'Data', 'date'], [['da', 'Da', 'text'], ['a', 'A', 'text']], ['numero', 'Numero volo', 'text'], ['prenotazione', 'Numero di prenotazione', 'text'], [['oraP', 'Ora partenza', 'time'], ['oraA', 'Ora arrivo', 'time']], ['stato', 'Stato', STATI], ['pagatoDa', 'Pagato da (obbligatorio se Pagato)', ['', ...PERSONE]], ['prezzo', 'Prezzo (€)', 'number'], ['linkCarta', 'Link carta d’imbarco', 'url'], ['linkInfo', 'Link maggiori informazioni', 'url'], ['bagagli', 'Bagagli (n.)', 'number'], ['infoBagagli', 'Info bagagli, una per riga', 'textarea']];
   const vecchio = riga ? { volo: riga[0], data: riga[1], numero: riga[4], passeggero: riga[13] } : null;
   formModale(riga ? 'Modifica biglietto' : 'Aggiungi biglietto', righe, dato, nuovo => scrivi('volo', { vecchio, nuovo }), riga && (() => scrivi('volo', { vecchio, nuovo: null })), ['data', 'da', 'a']);
 }
@@ -357,7 +357,7 @@ function schedaAlloggio(v, foto, d, prima) {
   const nome = v.struttura && v.struttura !== v.tappa ? v.struttura : 'Alloggio da scegliere', via = v.stato === 'Da cancellare', a = el('article', via || v.fuori?.length ? 'stay troppo' : 'stay'), extra = dettagliAlloggio(v);
   a.innerHTML = `
     <div class="stay-top"><div class="stay-txt"><div class="stay-head"><span>${v.tappa}</span><div class="stay-actions"></div></div><b title="${nome}">${nome}</b><span>${INTERVALLO(v.da, v.a)}</span>${via && v.scadenza ? `<strong class="stay-entro">Cancella entro il ${GIORNO(v.scadenza)}</strong>` : ''}</div>
-    <div class="stay-photo"><span class="stato ${confermato(v.stato) ? 'ok' : ''}">${v.stato}</span>${foto ? `<img src="${foto}" alt="" loading="lazy">` : ''}</div></div>`;
+    <div class="stay-photo"><span class="stato ${confermato(v.stato) ? 'ok' : via ? 'avviso' : ''}">${v.stato}</span>${foto ? `<img src="${foto}" alt="" loading="lazy">` : ''}</div></div>`;
   const az = a.querySelector('.stay-actions'), m = matitaAlloggio(); m.onclick = () => { prima?.(); moduloAlloggio(d, v); }; az.append(m);
   if (v.link) { // tutta la card porta all'annuncio; il titolo è il link vero (tastiera e lettori di schermo)
     const l = el('a', '', nome); l.href = v.link; l.target = '_blank'; l.rel = 'noopener'; a.querySelector('b').replaceChildren(l); a.classList.add('link');

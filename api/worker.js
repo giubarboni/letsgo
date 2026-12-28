@@ -5,7 +5,7 @@
 const COL = {
   giorni: ['data', 'tappa', 'tipo', 'guida', 'cosa', 'dormiamo', 'stato', 'link', 'prezzo', 'solo'],
   alloggi: ['tappa', 'struttura', 'link', 'arrivo', 'partenza', 'stato', 'prezzo', 'pagato', 'chi', 'scadenza', 'foto'],
-  voli: ['volo', 'data', 'da', 'a', 'numero', 'oraP', 'oraA', 'stato', 'prezzo', 'linkCarta', 'linkInfo', 'bagagli', 'infoBagagli', 'passeggero', 'pagatoDa'],
+  voli: ['volo', 'data', 'da', 'a', 'numero', 'oraP', 'oraA', 'stato', 'prezzo', 'linkCarta', 'linkInfo', 'bagagli', 'infoBagagli', 'passeggero', 'pagatoDa', 'prenotazione'],
   auto: ['nome', 'modello', 'totale', 'stato', 'link', 'ritiro', 'riconsegna', 'posti', 'bagagli', 'cambio', 'clima', 'franchigia', 'cauzione', 'pagatoDa'],
   spese: ['voce', 'importo', 'stato', 'persone', 'pagatoDa']
 };

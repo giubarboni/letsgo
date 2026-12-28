@@ -30,7 +30,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Gen
 
 /* Mobile: capsula flottante in basso. Nell'app dalla Home si alza di metà dell'area di sicurezza, per lasciare libera la barra Home dell'iPhone; nel browser resta a 4px dal bordo */
 @media (max-width: 700px) {
-  .navbar { top: auto; bottom: calc(env(safe-area-inset-bottom) / 2); width: max-content; gap: 14px; padding: 0 8px; pointer-events: none; } /* capsula larga quanto le icone: 8px su tutti i lati (la capsula è alta 60px, le icone 44) */
+  .navbar { top: auto; bottom: max(0px, env(safe-area-inset-bottom) / 2 - 8px); width: max-content; gap: 14px; padding: 0 8px; pointer-events: none; } /* capsula larga quanto le icone: 8px su tutti i lati (la capsula è alta 60px, le icone 44) */
   .navbar a { width: 44px; height: 44px; pointer-events: auto; }
   .navbar::before { inset: 4px 0; border-radius: 999px; clip-path: none; pointer-events: auto; }
 }
@@ -40,7 +40,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Gen
 /* Mobile: navbar in basso, quindi spazio sotto e non sopra. Scorre il contenitore .page e non il documento: così Safari non fa comparire/sparire la sua barra e la navbar non si muove (come nella mappa). */
 @media (max-width: 700px) {
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-  .page { position: fixed; inset: 0; max-width: none; margin: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: calc(env(safe-area-inset-top) + 16px) 16px calc(var(--nav) + env(safe-area-inset-bottom) / 2 + 24px); }
+  .page { position: fixed; inset: 0; max-width: none; margin: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: calc(env(safe-area-inset-top) + 16px) 16px calc(var(--nav) + env(safe-area-inset-bottom) / 2 + 16px); }
 }
 .ptitle { margin: 0 0 16px; font-size: 32px; }
 .ptitle.con-azione { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -122,6 +122,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Gen
 .stay-txt b a:focus-visible { text-decoration: underline; }
 .stay-txt span { display: block; color: var(--muted); font-size: 14px; }
 .stay-photo .stato { position: absolute; top: 8px; left: 8px; z-index: 1; background: var(--card); } /* il tag è quello di tutto il sito (stile.css), pieno perché sta sulla foto */
+.stato.avviso, .stay-photo .stato.avviso { background: var(--avviso); color: var(--ink); } /* giallo: c'è qualcosa da fare */
 .stay-photo .stato.ok { background: color-mix(in srgb, var(--ok) 35%, var(--card)); }
 .stay-txt .stay-apri { align-self: flex-start; height: 40px; margin-top: auto; } .stay-txt > span + .stay-apri, .stay-txt > .stay-more[hidden] + .stay-apri { margin-top: 16px; } /* bottone secondario: aspetto di .btn (stile.css) */
 .stay-photo { flex: 0 0 min(38%, 180px); min-height: 128px; position: relative; overflow: hidden; border-radius: 12px; background: var(--line); }

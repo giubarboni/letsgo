@@ -33,6 +33,8 @@
   .t-stub { position: relative; padding: 16px 18px; }
   .t-stub::before { content: ""; position: absolute; top: 0; left: 18px; right: 18px; border-top: 2px dashed var(--line); }
   .t-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .t-pren { margin-bottom: 12px; color: var(--muted); font-size: 14px; font-weight: 600; }
+  .t-pren b { color: var(--ink); letter-spacing: .06em; user-select: all; }
   .t-bag { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 15px; font-weight: 600; }
   .t-bag button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
   .t-stub .btn { padding: 9px 12px; font-size: 13px; }
@@ -51,7 +53,7 @@ const STATO = { 'Prenotato': 'ok', 'Pagato': 'ok' };
 const BUS = 'M240-120q-17 0-28.5-11.5T200-160v-82q-18-20-29-44.5T160-340v-380q0-83 77-121.5T480-880q172 0 246 37t74 123v380q0 29-11 53.5T760-242v82q0 17-11.5 28.5T720-120h-40q-17 0-28.5-11.5T640-160v-40H320v40q0 17-11.5 28.5T280-120h-40Zm0-440h480v-120H240v120Zm100 240q25 0 42.5-17.5T400-380q0-25-17.5-42.5T340-440q-25 0-42.5 17.5T280-380q0 25 17.5 42.5T340-320Zm280 0q25 0 42.5-17.5T680-380q0-25-17.5-42.5T620-440q-25 0-42.5 17.5T560-380q0 25 17.5 42.5T620-320Z';
 const isBus = v => v[0] === 'Bus'; // i bus stanno nella stessa tabella dei voli, con volo = 'Bus'
 function biglietto(riga, d) {
-  const [, data, da, a, numero, oraP, oraA, stato, prezzo, linkCarta, linkInfo, bagagli, infoBagagli] = riga;
+  const [, data, da, a, numero, oraP, oraA, stato, prezzo, linkCarta, linkInfo, bagagli, infoBagagli] = riga, prenotazione = riga[15];
   const bus = isBus(riga), doc = bus ? 'Biglietto' : "Carta d'imbarco", t = el('section', bus ? 'ticket bus' : 'ticket'), logo = LOGHI[numero.slice(0, 2)] || 'loghi/placeholder.svg', bag = bagagli !== '' || infoBagagli;
   t.innerHTML = `
     <div class="t-top"><div class="t-air"><img src="${bus ? 'loghi/flibco.svg' : logo}" alt="${bus ? 'Flibco' : ''}"><span>${numero || (bus ? '' : 'Volo')}</span></div><div class="t-date">${GIORNO(data)}</div></div>
@@ -63,6 +65,7 @@ function biglietto(riga, d) {
     <div class="t-stub"><div class="t-row">
       <div class="t-bag">${bag ? `${iconaSvg(ICONE.valigia[0])}${bagagli !== '' ? `<span>×${bagagli}</span>` : ''}${infoBagagli ? `<button type="button" aria-label="Bagagli ammessi">${iconaSvg(INFO)}</button>` : ''}` : ''}</div>
     </div><div class="actions"><span class="stato ${STATO[stato] || ''}">${stato}</span></div></div>`;
+  if (prenotazione && !bus) { const p = el('div', 't-pren', 'Prenotazione '); p.append(el('b', '', prenotazione)); t.querySelector('.t-stub').prepend(p); }
   if (infoBagagli) t.querySelector('.t-bag button').onclick = () => modale('Bagagli ammessi', (() => { const ul = el('ul'); infoBagagli.split('\n').forEach(x => ul.append(el('li', '', x))); return ul; })());
   const az = t.querySelector('.actions');
   if (linkCarta) bottoni(az, [[doc, linkCarta]]);
