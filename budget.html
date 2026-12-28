@@ -22,6 +22,7 @@
   .voce span:first-child { flex: 1; }
   .voce:has(.stay-mod) { align-items: center; }
   .voce .stay-mod { position: static; flex: none; align-self: center; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .totale .etichetta { margin-bottom: 4px; color: var(--muted); font-size: 15px; font-weight: 600; }
   .totale p { margin: 6px 0 12px; color: var(--muted); font-size: 14px; }
   .voce small .stato { margin-top: 4px; }
   .voce { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
@@ -73,7 +74,7 @@ function mieSpese(m, chi) {
   const spesa = (x, sotto, valore) => { const r = voce(x.nome, sotto, valore), m = el('button', 'stay-mod'); m.type = 'button'; m.setAttribute('aria-label', 'Modifica ' + x.nome); m.innerHTML = MATITA; m.onclick = x.modifica; r.append(m); return r; };
   const scheda = (titolo, contenuto) => { const c = el('section', 'card'), h = el('div', 'chead'); h.append(el('h2', '', titolo)); c.append(h, ...contenuto); root.append(c); };
   const t = el('section', 'totale');
-  t.innerHTML = `<div class="grande">${cent(m.filter(x => x.chi === chi).reduce((s, x) => s + x.pagato, 0))} <small>hai pagato</small></div>`;
+  t.innerHTML = `<div class="etichetta">Hai pagato</div><div class="grande">${cent(m.filter(x => x.chi === chi).reduce((s, x) => s + x.pagato, 0))}</div>`;
   root.append(t);
   const debiti = Object.entries(saldo).filter(([, v]) => Math.abs(v) >= .01).map(([p, v]) => voce(v > 0 ? `${p} ti deve` : `Devi a ${p}`, '', Math.abs(v)));
   scheda('Saldi', debiti.length ? debiti : [el('div', 'voce', 'Siete in pari')]);
