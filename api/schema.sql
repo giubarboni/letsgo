@@ -6,9 +6,9 @@ CREATE TABLE viaggio (partenza, ritorno, persone, paese, cittaPartenza);
 CREATE TABLE tappe (id INTEGER PRIMARY KEY, nome UNIQUE, coordinate);
 CREATE TABLE giorni (data PRIMARY KEY, tappa, tipo, guida, cosa, dormiamo, stato, link, prezzo, solo);
 CREATE TABLE alloggi (id INTEGER PRIMARY KEY, tappa, struttura, link, arrivo, partenza, stato, prezzo, pagato, chi, scadenza, foto);
-CREATE TABLE voli (id INTEGER PRIMARY KEY, volo, data, da, a, numero, oraP, oraA, stato, prezzo, linkCarta, linkInfo, bagagli, infoBagagli, passeggero);
-CREATE TABLE auto (id INTEGER PRIMARY KEY, nome, modello, totale, stato, link, ritiro, riconsegna, posti, bagagli, cambio, clima, franchigia, cauzione);
-CREATE TABLE spese (id INTEGER PRIMARY KEY, voce, importo, stato, persone);
+CREATE TABLE voli (id INTEGER PRIMARY KEY, volo, data, da, a, numero, oraP, oraA, stato, prezzo, linkCarta, linkInfo, bagagli, infoBagagli, passeggero, pagatoDa);
+CREATE TABLE auto (id INTEGER PRIMARY KEY, nome, modello, totale, stato, link, ritiro, riconsegna, posti, bagagli, cambio, clima, franchigia, cauzione, pagatoDa);
+CREATE TABLE spese (id INTEGER PRIMARY KEY, voce, importo, stato, persone, pagatoDa);
 CREATE TABLE valigia (id INTEGER PRIMARY KEY, posizione INTEGER, testo);
 -- Tappe di passaggio aggiunte dal sito (le coordinate stanno in tappe).
 CREATE TABLE IF NOT EXISTS passaggi (id INTEGER PRIMARY KEY, data, nome);

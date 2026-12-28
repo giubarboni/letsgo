@@ -310,8 +310,8 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then
 function moduloAlloggio(d, v, base = {}) {
   const nomi = [...new Set(soste(d).map(t => t.nome))], dato = { tappa: v?.tappa ?? base.tappa, struttura: v?.struttura, link: v?.link, arrivo: v?.da ?? base.arrivo, partenza: v?.a ?? base.partenza, stato: v?.stato ?? 'Da prenotare', prezzo: v?.prezzo, pagato: v?.pagato || '', chi: v?.chi, scadenza: v?.scadenza };
   const tappaCampo = ['tappa', 'Tappa', nomi], fissa = v || base.tappa; // la tappa si chiede solo se non è già nota
-  const righe = [...(fissa ? [] : [tappaCampo]), ['link', 'Link (Airbnb, Booking…)', 'url'], [['arrivo', 'Arrivo', 'date'], ['partenza', 'Partenza', 'date']], ['stato', 'Stato', [...STATI, 'Da cancellare', 'Cancellato']],
-    { altri: 'Altri dettagli', righe: [['struttura', 'Nome alloggio (se vuoto, quello dell’annuncio)', 'text'], [['prezzo', 'Prezzo totale (€)', 'number'], ['pagato', 'Pagato (€)', 'number']], ['chi', 'Chi ha prenotato', ['', ...PERSONE]], ['scadenza', 'Cancellazione gratuita fino al', 'date']] }];
+  const righe = [...(fissa ? [] : [tappaCampo]), ['link', 'Link (Airbnb, Booking…)', 'url'], [['arrivo', 'Arrivo', 'date'], ['partenza', 'Partenza', 'date']], ['stato', 'Stato', [...STATI, 'Da cancellare', 'Cancellato']], ['chi', 'Chi ha prenotato e paga', ['', ...PERSONE]],
+    { altri: 'Altri dettagli', righe: [['struttura', 'Nome alloggio (se vuoto, quello dell’annuncio)', 'text'], [['prezzo', 'Prezzo totale (€)', 'number'], ['pagato', 'Pagato (€)', 'number']], ['scadenza', 'Cancellazione gratuita fino al', 'date']] }];
   const vecchio = v ? { tappa: v.tappa, struttura: v.struttura, arrivo: v.da, partenza: v.a } : null;
   formModale(v ? 'Modifica alloggio' : base.tappa ? 'Aggiungi notte' : 'Aggiungi alloggio', righe, dato, nuovo => {
     if (nuovo.partenza <= nuovo.arrivo) throw new Error('La partenza deve essere dopo l’arrivo');

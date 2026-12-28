@@ -36,13 +36,57 @@
 const somma = (xs, f) => xs.reduce((s, x) => s + (typeof f(x) === 'number' ? f(x) : 0), 0);
 // Voce di spesa (a testa): aggiungere (riga assente) o modificare, scrive nel database tramite scrivi() (nav.js).
 function modulo(riga) {
-  const dato = riga ? { voce: riga[0], importo: riga[1], stato: riga[2], persone: riga[3] ? riga[3].split(', ') : null } : { stato: 'Da prenotare' }, vecchio = riga ? { voce: riga[0] } : null;
-  formModale(riga ? 'Modifica spesa' : 'Aggiungi spesa', [['voce', 'Voce', 'text'], ['importo', 'A testa (€)', 'number'], ['persone', 'Per chi', 'persone'], ['stato', 'Stato', STATI]], dato,
+  const dato = riga ? { voce: riga[0], importo: riga[1], stato: riga[2], persone: riga[3] ? riga[3].split(', ') : null, pagatoDa: riga[4] } : { stato: 'Da prenotare' }, vecchio = riga ? { voce: riga[0] } : null;
+  formModale(riga ? 'Modifica spesa' : 'Aggiungi spesa', [['voce', 'Voce', 'text'], ['importo', 'A testa (€)', 'number'], ['persone', 'Per chi', 'persone'], ['stato', 'Stato', STATI], ['pagatoDa', 'Pagato da (obbligatorio se Pagato)', ['', ...PERSONE]]], dato,
     nuovo => { if (!nuovo.persone.length) throw new Error('Scegli almeno una persona'); if (nuovo.persone.length === PERSONE.length) nuovo.persone = []; /* vuoto = tutti: resta valido se cambia il numero dei viaggiatori */ return scrivi('spesa', { vecchio, nuovo }); }, riga && (() => scrivi('spesa', { vecchio, nuovo: null })), ['voce']);
 }
-pagina(d => {
+let io = localStorage.getItem('io') || 'Tutti'; // chi sta guardando: resta scelto sul telefono
+// Ogni spesa: nome, chi la divide, importo, quanto è già pagato e da chi.
+function movimenti(d, A) {
+  const num = n => typeof n === 'number' ? n : 0, m = [], voli = {};
+  const metti = (nome, per, tot, pagato, chi) => tot && m.push({ nome, per: per.length ? per : PERSONE, tot, pagato, chi });
+  for (const v of d.voli) { // i biglietti dello stesso volo pagati dalla stessa persona fanno una voce sola
+    const bus = v[0] === 'Bus', g = voli[[v[0], v[1], v[4], v[7], v[14]]] ||= { nome: `${bus ? 'Bus' : 'Volo ' + v[0].toLowerCase()} · ${GIORNO(v[1])}`, per: [], tot: 0, pagato: 0, chi: v[14] };
+    if (v[13]) g.per.push(v[13]);
+    g.tot += num(v[8]); if (v[7] === 'Pagato') g.pagato += num(v[8]);
+  }
+  for (const g of Object.values(voli)) metti(g.nome, g.per, g.tot, g.pagato, g.chi);
+  for (const v of A.attivi) metti(`Alloggio ${v.tappa} · ${INTERVALLO(v.da, v.a)}`, [], num(v.prezzo), v.pagato, v.chi);
+  for (const v of A.cancellati) metti(`${v.tappa}, non restituito`, [], v.pagato, v.pagato, v.chi);
+  for (const a of d.auto) metti(a[0], [], num(a[2]), a[3] === 'Pagato' ? num(a[2]) : 0, a[16]);
+  for (const s of d.spese || []) { const per = s[3] ? s[3].split(', ') : PERSONE, tot = num(s[1]) * per.length; metti(s[0], per, tot, s[2] === 'Pagato' ? tot : 0, s[4]); }
+  return m;
+}
+function mieSpese(m, chi) {
+  const cent = x => EURO(Math.round(x * 100) / 100), mie = m.filter(x => x.per.includes(chi)), quota = x => x.tot / x.per.length, data = x => x.pagato / x.per.length;
+  const saldo = {}; let perAltri = 0, perMe = 0; // saldo > 0: quella persona deve dei soldi a chi guarda
+  for (const x of m) if (x.chi) for (const p of x.per) {
+    if (x.chi === chi && p !== chi) { saldo[p] = (saldo[p] || 0) + data(x); perAltri += data(x); }
+    if (p === chi && x.chi !== chi) { saldo[x.chi] = (saldo[x.chi] || 0) - data(x); perMe += data(x); }
+  }
+  const voce = (nome, sotto, valore) => { const r = el('div', 'voce'), s = el('span', '', nome); if (sotto) s.append(el('small', '', sotto)); r.append(s, el('b', '', cent(valore))); return r; };
+  const scheda = (titolo, righe) => { if (!righe.length) return; const c = el('section', 'card'), h = el('div', 'chead'); h.append(el('h2', '', titolo)); c.append(h, ...righe); root.append(c); };
+  const t = el('section', 'totale');
+  t.innerHTML = `<div class="grande">${cent(mie.reduce((s, x) => s + quota(x), 0))} <small>la tua quota</small></div><p>Comprese le spese ancora da fare</p>`;
+  t.append(voce('Hai pagato per gli altri', '', perAltri), voce('Gli altri hanno pagato per te', '', perMe));
+  root.append(t);
+  scheda('Saldi', Object.entries(saldo).filter(([, v]) => Math.abs(v) >= .01).map(([p, v]) => voce(v > 0 ? `${p} ti deve` : `Devi a ${p}`, '', Math.abs(v))));
+  scheda('Hai pagato tu', m.filter(x => x.chi === chi && x.pagato).map(x => voce(x.nome, `per ${x.per.join(', ')}`, x.pagato)));
+  scheda('Hanno pagato per te', mie.filter(x => x.chi && x.chi !== chi && x.pagato).map(x => voce(x.nome, `pagato da ${x.chi} · la tua parte`, data(x))));
+  scheda('Manca chi ha pagato', mie.filter(x => !x.chi && x.pagato).map(x => voce(x.nome, 'fuori dai saldi · la tua parte', data(x))));
+  scheda('Ancora da pagare', mie.filter(x => x.tot - x.pagato >= .01).map(x => voce(x.nome, 'la tua parte', quota(x) - data(x))));
+}
+const ridisegna = d => {
   const P = d.viaggio.persone || 1, nP = s => s[3] ? s[3].split(', ').length : P, // quante persone dividono la spesa
     A = d.alloggi?.length ? alloggi(d) : { attivi: [], cancellati: [] }, spese = d.spese || [];
+  const barra = el('div', 'chips'); barra.setAttribute('role', 'tablist');
+  for (const n of ['Tutti', ...PERSONE]) {
+    const c = el('button', 'chip', n); c.type = 'button'; c.setAttribute('role', 'tab'); c.setAttribute('aria-selected', n === io);
+    c.onclick = () => { io = n; localStorage.setItem('io', n); root.replaceChildren(...root.querySelectorAll('.ptitle')); ridisegna(d); };
+    barra.append(c);
+  }
+  root.append(barra);
+  if (io !== 'Tutti') return mieSpese(movimenti(d, A), io);
   // Totale = tutto quello che si prevede di spendere, diviso in: pagato, prenotato ma da pagare, da prenotare.
   const perso = somma(A.cancellati, v => v.pagato); // i cancellati contano per quanto non restituito
   // voci = [importo, pagato, prenotato da pagare]
@@ -71,11 +115,12 @@ pagina(d => {
   const ordine = s => STATI.indexOf(s[2] || STATI[0]); // prima quello che resta da fare
   for (const s of [...spese].sort((x, y) => ordine(x) - ordine(y))) {
     const r = el('div', 'voce'), b = el('button', 'btn', 'Modifica'); b.type = 'button'; b.onclick = () => modulo(s);
-    r.innerHTML = `<span>${s[0]}<small><span class="stato ${s[2] === 'Pagato' ? 'ok' : ''}">${s[2] === 'Prenotato' ? 'Da pagare' : s[2] || 'Da prenotare'}</span> · ${s[3] || 'tutti'}</small></span>`; const q = el('b', '', EURO(s[1])); r.append(q, b); c.append(r);
+    r.innerHTML = `<span>${s[0]}<small><span class="stato ${s[2] === 'Pagato' ? 'ok' : ''}">${s[2] === 'Prenotato' ? 'Da pagare' : s[2] || 'Da prenotare'}</span> · ${s[3] || 'tutti'}${s[4] ? ' · pagato da ' + s[4] : ''}</small></span>`; const q = el('b', '', EURO(s[1])); r.append(q, b); c.append(r);
   }
   c.append(aggiungi('Aggiungi spesa', () => modulo()));
   root.append(c);
-});
+};
+pagina(ridisegna);
 </script>
 </body>
 </html>

@@ -5,9 +5,9 @@
 const COL = {
   giorni: ['data', 'tappa', 'tipo', 'guida', 'cosa', 'dormiamo', 'stato', 'link', 'prezzo', 'solo'],
   alloggi: ['tappa', 'struttura', 'link', 'arrivo', 'partenza', 'stato', 'prezzo', 'pagato', 'chi', 'scadenza', 'foto'],
-  voli: ['volo', 'data', 'da', 'a', 'numero', 'oraP', 'oraA', 'stato', 'prezzo', 'linkCarta', 'linkInfo', 'bagagli', 'infoBagagli', 'passeggero'],
-  auto: ['nome', 'modello', 'totale', 'stato', 'link', 'ritiro', 'riconsegna', 'posti', 'bagagli', 'cambio', 'clima', 'franchigia', 'cauzione'],
-  spese: ['voce', 'importo', 'stato', 'persone']
+  voli: ['volo', 'data', 'da', 'a', 'numero', 'oraP', 'oraA', 'stato', 'prezzo', 'linkCarta', 'linkInfo', 'bagagli', 'infoBagagli', 'passeggero', 'pagatoDa'],
+  auto: ['nome', 'modello', 'totale', 'stato', 'link', 'ritiro', 'riconsegna', 'posti', 'bagagli', 'cambio', 'clima', 'franchigia', 'cauzione', 'pagatoDa'],
+  spese: ['voce', 'importo', 'stato', 'persone', 'pagatoDa']
 };
 const NUMERI = ['prezzo', 'pagato', 'totale', 'posti', 'franchigia', 'cauzione', 'importo'];
 const DATE = ['data', 'arrivo', 'partenza', 'scadenza'];
@@ -71,6 +71,9 @@ const cancella = (db, tab, id) => db.prepare(`DELETE FROM ${tab} WHERE id = ?`).
 // Aggiungi (vecchio assente), modifica o elimina (nuovo assente) una riga.
 const cambia = (db, tab, prima, n) => !n ? cancella(db, tab, prima.id) : prima ? aggiorna(db, tab, prima.id, n) : inserisci(db, tab, n);
 
+// Chi ha speso dei soldi va sempre indicato: serve ai conti di ognuno (pagina Budget).
+const serveChi = (pagato, chi) => { if (pagato && !chi) throw new Errore('Scegli chi ha pagato'); };
+
 // ---------- Azioni: ognuna rende { sql: istruzioni da eseguire insieme, prima: righe com'erano }
 const AZIONI = {
   async passaggio(db, r) { // tappa di passaggio aggiunta dal sito: op aggiungi (data, nome, coordinate "lat,lon") o elimina (data, nome)
@@ -114,6 +117,7 @@ const AZIONI = {
 
   async spesa(db, { vecchio, nuovo }) {
     if (nuovo && !nuovo.voce) throw new Errore('Serve una voce');
+    serveChi(nuovo?.stato === 'Pagato', nuovo?.pagatoDa);
     const prima = vecchio && await trova(db, 'spese', { voce: vecchio.voce }, TARDI('Questa spesa è cambiata'));
     return { prima, sql: [cambia(db, 'spese', prima, nuovo && pulisci({ ...nuovo, persone: [].concat(nuovo.persone ?? []).join(', ') }, COL.spese))] };
   },
@@ -128,12 +132,14 @@ const AZIONI = {
 
   async auto(db, { vecchio, nuovo }) {
     if (nuovo && !nuovo.nome) throw new Errore('Serve un nome');
+    serveChi(nuovo?.stato === 'Pagato', nuovo?.pagatoDa);
     const prima = vecchio && await trova(db, 'auto', { nome: vecchio.nome, modello: vecchio.modello }, TARDI('Questo veicolo è cambiato'));
     return { prima, sql: [cambia(db, 'auto', prima, nuovo && pulisci(nuovo, COL.auto))] };
   },
 
   async volo(db, { vecchio, nuovo }) { // un volo nuovo = una riga per passeggero
     if (nuovo && (!nuovo.data || !nuovo.da || !nuovo.a)) throw new Errore('Servono data, partenza e arrivo');
+    serveChi(nuovo?.stato === 'Pagato', nuovo?.pagatoDa);
     if (vecchio) { const prima = await volo(db, vecchio); return { prima, sql: [cambia(db, 'voli', prima, nuovo && pulisci(nuovo, COL.voli))] }; }
     const chi = [].concat(nuovo?.passeggeri ?? []).filter(Boolean).slice(0, 20);
     if (!chi.length) throw new Errore('Scegli almeno un passeggero');
@@ -150,6 +156,7 @@ const AZIONI = {
     if (n && (!n.tappa || !n.arrivo || !n.partenza || n.partenza <= n.arrivo)) throw new Errore('Servono tappa e date (partenza dopo arrivo)');
     const prima = vecchio && await trova(db, 'alloggi', { tappa: vecchio.tappa, struttura: vecchio.struttura, arrivo: vecchio.arrivo, partenza: vecchio.partenza }, TARDI('Questo alloggio è cambiato'));
     if (!n) return { prima, sql: [cambia(db, 'alloggi', prima, null)] };
+    serveChi(n.stato === 'Pagato' || Number(n.pagato) > 0, n.chi);
     const nuovo = pulisci(n, COL.alloggi.filter(k => k !== 'foto')), linkNuovo = nuovo.link !== (prima?.link ?? '');
     nuovo.foto = nuovo.link && !linkNuovo ? prima.foto : ''; // foto nuova solo se il link è cambiato (o manca)
     // il nome si prende dall'annuncio se manca, se è il nome della tappa o se il link è cambiato lasciando il nome com'era
