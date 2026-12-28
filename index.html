@@ -270,7 +270,7 @@ const zoomAt = (f, cx, cy) => {
 // Pannello tappe: su desktop è un riquadro flottante; su mobile è un bottom sheet con tre posizioni (chiuso, metà, aperto).
 const panel = document.querySelector('.panel'), phead = panel.querySelector('.phead');
 const mobile = matchMedia('(max-width: 700px)');
-const snaps = () => [panel.offsetHeight - phead.offsetHeight - 8 - navbar.offsetHeight, panel.offsetHeight - innerHeight * .42, 0]; // translateY di ogni posizione
+const snaps = () => [panel.offsetHeight - phead.offsetHeight - navbar.offsetHeight - (parseFloat(getComputedStyle(navbar).bottom) || 0), panel.offsetHeight - innerHeight * .42, 0]; // translateY di ogni posizione
 let snapI = 1;
 const setY = (y, dragging) => { panel.classList.toggle('drag', !!dragging); panel.style.setProperty('--y', y + 'px'); };
 const goSnap = (i, subito) => { snapI = i; setY(snaps()[i], subito); document.documentElement.style.setProperty('--peek', panel.offsetHeight - snaps()[0] + 'px'); }; // la legenda sta sopra il pannello chiuso
