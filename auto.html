@@ -59,11 +59,12 @@ function auto(riga, i, d) {
   const c = el('article', 'car'), f = FOTO[i] || {}, chip = (ico, v) => v === '' ? '' : `<span class="chip">${ico}${v}</span>`;
   const dettagli = [['ritiro', ritiro, 'Ritiro · '], ['riconsegna', riconsegna, 'Riconsegna · '], ['franchigia', franchigia, 'Franchigia '], ['cauzione', cauzione, 'Cauzione ']].filter(x => x[1] !== '');
   const noleggio = Object.keys(NOLEGGI).find(n => modello.includes(n));
+  const titolo = modello.replace(noleggio || '', '').replace(/\bintermediate\b/i, '').trim(); // il noleggiatore è già nel logo, la categoria non serve
   c.innerHTML = `
     ${noleggio ? `<img class="car-logo" src="${NOLEGGI[noleggio]}" alt="${noleggio}">` : ''}
     <div class="car-img">${f.src ? `<img class="car-photo" src="${f.src}" alt=""${f.scala ? ` style="transform: translateY(${f.giu || 0}%) scale(${f.scala}); transform-origin: 50% 100%"` : ''}>` : ''}</div>
     <div class="car-body">
-      <div class="car-top"><h2>${modello || nome}</h2><span class="stato ${STATO[stato] || ''}">${stato}</span></div>
+      <div class="car-top"><h2>${titolo || nome}</h2><span class="stato ${STATO[stato] || ''}">${stato}</span></div>
       <div class="chips">${chip(sv(ICO.persone), posti)}${chip(sv(ICONE.valigia[0]), bagagli)}${chip('', cambio)}${chip(sv(ICO.clima), clima)}</div>
       <ul>${dettagli.map(([k, v, e]) => `<li>${sv(ICO[k])}<span>${e}${typeof v === 'number' ? EURO(v) : v}</span></li>`).join('')}</ul>
       <div class="price"><b>${prezzoGiorno === '' ? '' : EURO(Math.round(prezzoGiorno * 100) / 100)}</b> <span>${prezzoGiorno === '' ? '' : '/ giorno'}</span><small>${totale === '' ? '' : `Totale ${EURO(totale)}`}${aPersona === '' ? '' : ` · ${EURO(Math.round(aPersona * 100) / 100)} a persona`}</small></div>
