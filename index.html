@@ -45,10 +45,11 @@
     .panel { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; height: calc(100vh - env(safe-area-inset-top) - 8px); height: calc(100dvh - env(safe-area-inset-top) - 8px); border-radius: 16px 16px 0 0; transform: translateY(var(--y, 60%)); transition: transform .25s ease; }
     .panel.drag { transition: none; }
     .phead { padding: 12px 24px; touch-action: none; cursor: grab; }
-    .testa { position: fixed; z-index: 4; top: calc(env(safe-area-inset-top) + 12px); left: 16px; max-width: calc(100vw - 32px); padding: 0; }
+    .testa { position: fixed; z-index: 4; top: calc(env(safe-area-inset-top) + 12px); left: 16px; right: 16px; padding: 0; pointer-events: none; } /* la striscia vuota tra nome e bottone non blocca la mappa */
+    .testa > * { pointer-events: auto; }
     .testa h1 { text-shadow: 0 0 6px var(--land), 0 0 12px var(--land); } /* resta leggibile sopra nomi e tratte della mappa */
     .testa .tondo { background: color-mix(in srgb, var(--bg) 88%, transparent); box-shadow: 0 4px 16px rgba(60, 45, 20, .18); }
-    .menu { right: auto; left: 0; }
+    .menu { right: 0; }
     .ptesta { margin: 12px 0 0; } /* sta sotto l'handle: anche col pannello tutto giù resta sopra la navbar (snaps usa l'altezza di .phead) */
     .grab { display: block; margin: 0 auto; }
     .plist { padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom) - 8px); } /* il pannello arriva fino al bordo: la navbar in basso ne copre l'ultima parte */
