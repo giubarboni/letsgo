@@ -19,10 +19,10 @@
 <style>
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   /* Nome del viaggio e menu: su desktop in cima alla colonna, su mobile sulla mappa, dove sta il titolo delle altre pagine */
-  .testa { position: relative; z-index: 2; flex: none; display: flex; align-items: center; gap: 8px; padding: 24px 24px 0; }
+  .testa { position: relative; z-index: 2; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 24px 24px 0; }
   .testa h1 { min-width: 0; margin: 0; font-size: 32px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tondo { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); cursor: pointer; }
-  .menu { position: absolute; top: 100%; right: 16px; min-width: 200px; margin-top: 4px; padding: 6px; border-radius: 14px; background: var(--card); box-shadow: 0 8px 32px rgba(60, 45, 20, .24); }
+  .menu { position: absolute; top: 100%; right: 24px; min-width: 200px; margin-top: 4px; padding: 6px; border-radius: 14px; background: var(--card); box-shadow: 0 8px 32px rgba(60, 45, 20, .24); }
   .menu[hidden] { display: none; }
   .menu button { display: block; width: 100%; padding: 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
   .menu button:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
@@ -176,7 +176,7 @@
 <div class="side">
 <header class="testa">
   <h1 id="nome"></h1>
-  <button class="tondo" id="altro" type="button" aria-label="Opzioni del viaggio" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></button>
+  <button class="tondo" id="altro" type="button" aria-label="Opzioni del viaggio" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></button>
   <div class="menu" id="menu" hidden><button type="button" id="modifica">Modifica viaggio</button><button type="button" id="condividi">Condividi</button></div>
 </header>
 <aside class="panel drag">
