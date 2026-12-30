@@ -4,13 +4,13 @@
 
 const COL = {
   giorni: ['data', 'tappa', 'tipo', 'guida', 'cosa', 'dormiamo', 'stato', 'link', 'prezzo', 'solo'],
-  alloggi: ['tappa', 'struttura', 'link', 'arrivo', 'partenza', 'stato', 'prezzo', 'pagato', 'chi', 'scadenza', 'foto'],
+  alloggi: ['tappa', 'struttura', 'link', 'arrivo', 'partenza', 'stato', 'prezzo', 'pagato', 'chi', 'scadenza', 'foto', 'persone'],
   voli: ['volo', 'data', 'da', 'a', 'numero', 'oraP', 'oraA', 'stato', 'prezzo', 'linkCarta', 'linkInfo', 'bagagli', 'infoBagagli', 'passeggero', 'pagatoDa', 'prenotazione'],
-  auto: ['nome', 'modello', 'totale', 'stato', 'link', 'ritiro', 'riconsegna', 'posti', 'bagagli', 'cambio', 'clima', 'franchigia', 'cauzione', 'pagatoDa'],
+  auto: ['nome', 'modello', 'totale', 'stato', 'link', 'ritiro', 'riconsegna', 'posti', 'bagagli', 'cambio', 'clima', 'franchigia', 'cauzione', 'pagatoDa', 'persone'],
   spese: ['voce', 'importo', 'stato', 'persone', 'pagatoDa']
 };
 const NUMERI = ['prezzo', 'pagato', 'totale', 'posti', 'franchigia', 'cauzione', 'importo'];
-const DATE = ['data', 'arrivo', 'partenza', 'scadenza'];
+const DATE = ['data', 'arrivo', 'partenza', 'ritorno', 'scadenza'];
 const LINK = ['link', 'linkCarta', 'linkInfo'];
 
 const SCRIPT = 'https://script.google.com/macros/s/AKfycbxJ9yiUvAH9bZ2JeltHj5YWQ5Hs-_KNHd5OFIoWYQocJrWVxu62dpSIB_-CF_e5zsC3Gw/exec'; // script Google ridotto: annunci di Booking (che blocca Cloudflare) e carte d'imbarco
@@ -22,17 +22,18 @@ const notti = (da, a) => Math.round((Date.parse(a) - Date.parse(da)) / 864e5);
 // ---------- Lettura: la forma è quella di datiViaggio() nello script (righe = liste, nell'ordine delle colonne del foglio)
 async function dati(db) {
   const q = s => db.prepare(s);
-  const [v, t, g, al, vo, au, sp, va, pa] = (await db.batch([q('SELECT * FROM viaggio'), q('SELECT * FROM tappe ORDER BY id'), q('SELECT * FROM giorni ORDER BY data'),
+  const [v, t, g, al, vo, au, sp, va, pa, ch] = (await db.batch([q('SELECT * FROM viaggio'), q('SELECT * FROM tappe ORDER BY id'), q('SELECT * FROM giorni ORDER BY data'),
     q('SELECT * FROM alloggi ORDER BY id'), q('SELECT * FROM voli ORDER BY id'), q('SELECT * FROM auto ORDER BY id'), q('SELECT * FROM spese ORDER BY id'),
-    q('SELECT testo FROM valigia ORDER BY posizione'), q('SELECT data, nome FROM passaggi ORDER BY id')])).map(r => r.results);
-  const w = v[0], righe = (x, k) => x.map(r => COL[k].map(c => r[c] ?? '')), giorniViaggio = notti(w.partenza, w.ritorno);
+    q('SELECT testo FROM valigia ORDER BY posizione'), q('SELECT data, nome FROM passaggi ORDER BY id'), q('SELECT nome, uscito FROM viaggiatori ORDER BY id')])).map(r => r.results);
+  const w = { ...v[0], persone: ch.filter(x => !x.uscito).length }, righe = (x, k) => x.map(r => COL[k].map(c => r[c] ?? '')), giorniViaggio = notti(w.partenza, w.ritorno);
   return {
     viaggio: w,
+    viaggiatori: ch, // anche chi è uscito dal viaggio: resta nelle spese già fatte
     giorni: righe(g, 'giorni'),
     coordinate: Object.fromEntries(t.map(x => [x.nome, x.coordinate])),
     voli: righe(vo, 'voli'),
     // in mezzo i valori che nel foglio erano formule: giorni, prezzo al giorno, a persona
-    auto: righe(au, 'auto').map(r => [...r.slice(0, 7), giorniViaggio, r[2] === '' ? '' : r[2] / giorniViaggio, r[2] === '' ? '' : r[2] / w.persone, ...r.slice(7)]),
+    auto: righe(au, 'auto').map(r => [...r.slice(0, 7), giorniViaggio, r[2] === '' ? '' : r[2] / giorniViaggio, r[2] === '' ? '' : r[2] / (r.at(-1) ? r.at(-1).split(', ').length : w.persone), ...r.slice(7)]),
     valigia: va.map(x => x.testo),
     // idem: notti dopo la partenza, da pagare dopo il pagato
     alloggi: righe(al, 'alloggi').map(r => [...r.slice(0, 5), notti(r[3], r[4]), ...r.slice(5, 8), typeof r[6] === 'number' ? r[6] - (Number(r[7]) || 0) : '', ...r.slice(8)]),
@@ -74,8 +75,56 @@ const cambia = (db, tab, prima, n) => !n ? cancella(db, tab, prima.id) : prima ?
 // Chi ha speso dei soldi va sempre indicato: serve ai conti di ognuno (pagina Budget).
 const serveChi = (pagato, chi) => { if (pagato && !chi) throw new Errore('Scegli chi ha pagato'); };
 
+// Quote congelate: "persone" vuoto = tutti i viaggiatori di adesso. Prima che qualcuno entri o esca, nelle cose già pagate si scrivono i nomi
+// di chi c'era: così i saldi già fatti non cambiano.
+const congela = (db, nomi) => ['spese', 'alloggi', 'auto'].map(t => db.prepare(`UPDATE ${t} SET persone = ? WHERE COALESCE(persone, '') = '' AND (stato = 'Pagato'${t === 'alloggi' ? " OR (typeof(pagato) IN ('integer', 'real') AND pagato > 0)" : ''})`).bind(nomi));
+const giornoBreve = x => new Date(x + 'T12:00Z').toLocaleDateString('it-IT', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const tra = (da, a) => Array.from({ length: notti(da, a) + 1 }, (_, i) => new Date(Date.parse(da) + i * 864e5).toISOString().slice(0, 10));
+
 // ---------- Azioni: ognuna rende { sql: istruzioni da eseguire insieme, prima: righe com'erano }
 const AZIONI = {
+  // Il viaggio: si cambiano solo i campi presenti (nome, partenza, ritorno); entra ed esce = nomi dei viaggiatori.
+  async viaggio(db, r) {
+    const w = await db.prepare('SELECT * FROM viaggio').first(), sql = [], prima = { viaggio: w };
+    if ('nome' in r) {
+      const nome = String(r.nome ?? '').trim();
+      if (!nome || nome.length > 60) throw new Errore('Serve un nome, di 60 lettere al massimo');
+      sql.push(db.prepare('UPDATE viaggio SET nome = ?').bind(nome));
+    }
+    if ('partenza' in r || 'ritorno' in r) {
+      const { partenza: da, ritorno: a } = pulisci({ partenza: w.partenza, ritorno: w.ritorno, ...r }, ['partenza', 'ritorno']);
+      if (!da || !a || a <= da) throw new Errore('Il ritorno deve essere dopo la partenza');
+      if (notti(da, a) > 366) throw new Errore('Il viaggio può durare al massimo un anno');
+      const fuori = x => (x < da && x >= w.partenza) || (x > a && x <= w.ritorno);
+      const [giorni, alloggi, voli, passaggi] = (await db.batch(['giorni ORDER BY data', 'alloggi ORDER BY arrivo', 'voli ORDER BY data, id', 'passaggi ORDER BY data'].map(t => db.prepare('SELECT * FROM ' + t)))).map(x => x.results);
+      const resta = [ // accorciando non si perde niente: prima si sposta quello che resta fuori
+        ...voli.filter(x => fuori(x.data)).map(x => `${x.volo === 'Bus' ? 'Bus' : 'Volo'} di ${x.passeggero || 'tutti'} (${giornoBreve(x.data)})`),
+        ...alloggi.filter(x => !['Cancellato', 'Da cancellare'].includes(x.stato) && (x.stato !== 'Da prenotare' || x.link || x.prezzo || x.chi || x.scadenza || (x.struttura && x.struttura !== x.tappa)) && (fuori(x.arrivo) || fuori(x.partenza)))
+          .map(x => `Alloggio a ${x.tappa} (${giornoBreve(x.arrivo)} – ${giornoBreve(x.partenza)})`),
+        ...passaggi.filter(x => fuori(x.data)).map(x => `Tappa ${x.nome} (${giornoBreve(x.data)})`),
+        ...giorni.filter(x => fuori(x.data) && x.cosa).map(x => `Attività del ${giornoBreve(x.data)}`)];
+      if (resta.length) throw new Errore('Fuori dalle nuove date resterebbero:\n' + resta.map(x => '• ' + x).join('\n') + '\nSpostali o toglili, poi riprova.');
+      const ci = new Set(giorni.map(x => x.data));
+      prima.giorni = giorni.filter(x => x.data < da || x.data > a);
+      sql.push(db.prepare('UPDATE viaggio SET partenza = ?, ritorno = ?').bind(da, a), db.prepare('DELETE FROM giorni WHERE data < ? OR data > ?').bind(da, a),
+        ...tra(da, a).filter(x => !ci.has(x)).map(x => inserisci(db, 'giorni', Object.fromEntries(COL.giorni.map(k => [k, k === 'data' ? x : '']))))); // giorni nuovi vuoti: il sito chiede dove si dorme
+    }
+    const lista = x => [].concat(x ?? []).map(n => String(n).trim()), entra = lista(r.entra), esce = [...new Set(lista(r.esce))];
+    if (entra.length || esce.length) {
+      const ch = (await db.prepare('SELECT * FROM viaggiatori ORDER BY id').all()).results, attivi = ch.filter(x => !x.uscito), uguale = n => x => x.nome.toLowerCase() === n.toLowerCase();
+      if (entra.some(n => !n || n.length > 30 || /[<>"&,]/.test(n))) throw new Errore('Nome del viaggiatore non valido');
+      if (entra.some(n => attivi.some(uguale(n))) || new Set(entra.map(n => n.toLowerCase())).size < entra.length) throw new Errore('Questo nome c’è già');
+      if (esce.some(n => !attivi.some(x => x.nome === n))) throw TARDI('L’elenco dei viaggiatori è cambiato');
+      const quanti = attivi.length + entra.length - esce.length;
+      if (quanti < 1 || quanti > 20) throw new Errore('Servono da 1 a 20 viaggiatori');
+      prima.viaggiatori = ch;
+      sql.push(...congela(db, attivi.map(x => x.nome).join(', ')), ...esce.map(n => db.prepare('UPDATE viaggiatori SET uscito = 1 WHERE nome = ?').bind(n)),
+        ...entra.map(n => { const era = ch.find(uguale(n)); return era ? aggiorna(db, 'viaggiatori', era.id, { uscito: 0 }) : inserisci(db, 'viaggiatori', { nome: n, uscito: 0 }); })); // chi era uscito e torna è la stessa persona
+    }
+    if (!sql.length) throw new Errore('Niente da salvare');
+    return { prima, sql };
+  },
+
   async passaggio(db, r) { // tappa di passaggio aggiunta dal sito: op aggiungi (data, nome, coordinate "lat,lon") o elimina (data, nome)
     const nome = String(r.nome ?? '').trim(), data = String(r.data ?? '');
     if (r.op === 'elimina') { const prima = await trova(db, 'passaggi', { data, nome }, TARDI('Questa tappa è cambiata')); return { prima, sql: [cancella(db, 'passaggi', prima.id)] }; }
@@ -134,7 +183,7 @@ const AZIONI = {
     if (nuovo && !nuovo.nome) throw new Errore('Serve un nome');
     serveChi(nuovo?.stato === 'Pagato', nuovo?.pagatoDa);
     const prima = vecchio && await trova(db, 'auto', { nome: vecchio.nome, modello: vecchio.modello }, TARDI('Questo veicolo è cambiato'));
-    return { prima, sql: [cambia(db, 'auto', prima, nuovo && pulisci(nuovo, COL.auto))] };
+    return { prima, sql: [cambia(db, 'auto', prima, nuovo && { ...pulisci(nuovo, COL.auto), persone: prima?.persone ?? '' })] };
   },
 
   async volo(db, { vecchio, nuovo }) { // un volo nuovo = una riga per passeggero
@@ -158,6 +207,7 @@ const AZIONI = {
     if (!n) return { prima, sql: [cambia(db, 'alloggi', prima, null)] };
     serveChi(n.stato === 'Pagato' || Number(n.pagato) > 0, n.chi);
     const nuovo = pulisci(n, COL.alloggi.filter(k => k !== 'foto')), linkNuovo = nuovo.link !== (prima?.link ?? '');
+    nuovo.persone = prima?.persone ?? ''; // il modulo non le chiede
     nuovo.foto = nuovo.link && !linkNuovo ? prima.foto : ''; // foto nuova solo se il link è cambiato (o manca)
     // il nome si prende dall'annuncio se manca, se è il nome della tappa o se il link è cambiato lasciando il nome com'era
     const nome = !nuovo.struttura || nuovo.struttura === nuovo.tappa || (linkNuovo && prima && nuovo.struttura === prima.struttura);

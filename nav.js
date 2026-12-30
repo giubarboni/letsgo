@@ -8,13 +8,17 @@ const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls)
 // Se c'è una copia salvata si parte subito da quella e, se qualcosa è cambiato, la pagina si ridisegna appena arriva
 // la risposta (evento 'viaggio'). Senza copia (prima volta) si aspetta la rete.
 const API = 'https://letsgo-api.hello-tomorrow.workers.dev';
+// Viaggiatori di adesso: arrivano dai dati (questi valgono solo finché non arrivano). Chi è uscito resta in TUTTI: compare nelle spese già fatte.
+let PERSONE = ['Giulio', 'Elena', 'Giada', 'Lollo'], TUTTI = PERSONE;
+const leggiPersone = d => { if (d.viaggiatori) { TUTTI = d.viaggiatori.map(x => x.nome); PERSONE = d.viaggiatori.filter(x => !x.uscito).map(x => x.nome); } return d; };
+const annuncia = d => dispatchEvent(new CustomEvent('viaggio', { detail: leggiPersone(d) }));
 const viaggio = () => viaggio.p ||= (() => {
   let copia = null; try { copia = JSON.parse(localStorage.getItem('viaggio')); } catch {}
   const rete = fetch(API).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(d => { try { localStorage.setItem('viaggio', JSON.stringify(d)); } catch {} return d; });
+    .then(d => { try { localStorage.setItem('viaggio', JSON.stringify(d)); } catch {} return leggiPersone(d); });
   if (!copia) return rete;
-  rete.then(d => { if (JSON.stringify(d) !== JSON.stringify(copia)) dispatchEvent(new CustomEvent('viaggio', { detail: d })); }).catch(() => {});
-  return Promise.resolve(copia);
+  rete.then(d => { if (JSON.stringify(d) !== JSON.stringify(copia)) annuncia(d); }).catch(() => {});
+  return Promise.resolve(leggiPersone(copia));
 })();
 
 // Scrittura: l'API risponde con i dati aggiornati e le pagine si ridisegnano. Serve la rete.
@@ -24,17 +28,31 @@ async function scrivi(azione, dati) {
   const d = r.dati;
   localStorage.setItem('viaggio', JSON.stringify(d));
   try { sessionStorage.removeItem('ricarica'); } catch {} // la mappa si ricarica subito (di solito al massimo una volta al minuto)
-  dispatchEvent(new CustomEvent('viaggio', { detail: d }));
+  annuncia(d);
 }
 
-const PERSONE = ['Giulio', 'Elena', 'Giada', 'Lollo'];
-// Modulo in finestra, uguale per tutte le schede. righe: [chiave, nome, tipo] oppure due insieme (stessa riga); tipo = text, url, date, number, time, textarea,
+// Chi sta usando l'app: si sceglie al primo accesso e resta su questo telefono. Si cambia dal badge "me" in Modifica viaggio.
+const chiSono = () => { let n = null; try { n = localStorage.getItem('chiSono'); } catch {} return TUTTI.includes(n) ? n : null; };
+const badgeMe = () => el('span', 'me', 'me');
+function scegliChiSono() {
+  const lista = el('div', 'opzioni'), attuale = chiSono();
+  const scelgo = n => { localStorage.setItem('chiSono', n); chiudi(); dispatchEvent(new Event('chiSono')); };
+  for (const n of PERSONE) { const b = el('button', 'opzione', n); b.type = 'button'; b.setAttribute('aria-pressed', n === attuale); b.onclick = () => scelgo(n); lista.append(b); }
+  const altro = el('button', 'btn-testo', 'Il mio nome non c’è'); altro.type = 'button';
+  altro.onclick = () => { chiudi(); formModale('Aggiungiti al viaggio', [['nome', 'Il tuo nome', 'text']], {}, async ({ nome }) => {
+    await scrivi('viaggio', { entra: [nome] }); localStorage.setItem('chiSono', PERSONE.find(p => p.toLowerCase() === nome.toLowerCase())); dispatchEvent(new Event('chiSono')); }, null, ['nome']); };
+  const chiudi = modale('Chi sei?', el('p', '', 'Così vedi per primi i tuoi biglietti e i tuoi conti.'), lista, altro);
+  try { sessionStorage.setItem('chiSonoChiesto', 1); } catch {} // chi chiude senza scegliere lo rivede alla prossima apertura dell'app
+}
+
+// Modulo in finestra, uguale per tutte le schede. righe: [chiave, nome, tipo] oppure due insieme (stessa riga); tipo = text, url, date, number, time, textarea, una funzione (campo su misura: { nodo, leggi }),
 // { altri: 'titolo', righe: [...] } (sezione chiusa), 'persone' (caselle, valore = lista) o una lista di scelte (menu). salva(valori) ed elimina() tornano una promessa: se falliscono, l'errore si legge nel modulo.
 function formModale(titolo, righe, dato, salva, elimina, obbligatori = [], domanda = ['Eliminare definitivamente?', 'Se vuoi solo tenerne traccia, usa lo stato Cancellato.']) {
   const f = el('form', 'modulo'), leggi = {}, err = el('p', 'err'), az = el('div', 'azioni'), ok = el('button', 'btn primario', 'Salva'), ann = el('button', 'btn-testo', 'Annulla'); let chiudi;
   const campo = ([k, nome, tipo]) => {
-    if (tipo === 'persone') {
-      const w = el('div', 'persone'), cb = PERSONE.map(p => { const l = el('label', 'casella'), c = el('input'); c.type = 'checkbox'; c.checked = !dato[k] || dato[k].includes(p); c.value = p; l.append(c, p); w.append(l); return c; });
+    if (typeof tipo === 'function') { const c = tipo(); leggi[k] = c.leggi; return c.nodo; } // campo su misura
+    if (tipo === 'persone') { // i viaggiatori di adesso, più chi è uscito ma c'è già in questa riga
+      const w = el('div', 'persone'), cb = [...new Set([...PERSONE, ...dato[k] || []])].map(p => { const l = el('label', 'casella'), c = el('input'); c.type = 'checkbox'; c.checked = !dato[k] || dato[k].includes(p); c.value = p; l.append(c, p); w.append(l); return c; });
       leggi[k] = () => cb.filter(c => c.checked).map(c => c.value); const b = el('div', 'gruppo'); b.append(el('span', '', nome), w); return b;
     }
     const l = el('label', '', nome), i = Array.isArray(tipo) ? el('select') : tipo === 'textarea' ? el('textarea') : el('input'), v = dato[k] ?? '';
@@ -164,9 +182,9 @@ function alloggi(d) {
   const notti = {};
   for (const t of tappe(d)) for (const x of t.date) (notti[t.slug] ||= new Set()).add(x);
   const giorni = (da, a) => { const out = []; for (let x = new Date(da + 'T12:00'), f = new Date(a + 'T12:00'); x < f; x.setDate(x.getDate() + 1)) out.push(x.toISOString().slice(0, 10)); return out; };
-  const tutti = d.alloggi.filter(r => r[0] && r[3] && r[4]).map(([tappa, struttura, link, arrivo, partenza, , stato, prezzo, pagato, , chi, scadenza, foto]) => {
+  const tutti = d.alloggi.filter(r => r[0] && r[3] && r[4]).map(([tappa, struttura, link, arrivo, partenza, , stato, prezzo, pagato, , chi, scadenza, foto, persone]) => {
     const date = giorni(arrivo, partenza), sl = slug(tappa), pag = stato === 'Pagato' && typeof prezzo === 'number' ? prezzo : typeof pagato === 'number' ? pagato : 0;
-    return { tappa, slug: sl, struttura, link, foto, da: arrivo, a: partenza, notti: date.length, date, stato, prezzo, pagato: pag, chi, scadenza,
+    return { tappa, slug: sl, struttura, link, foto, da: arrivo, a: partenza, notti: date.length, date, stato, prezzo, pagato: pag, chi, scadenza, persone: persone ? persone.split(', ') : [], // vuoto = tutti
       daPagare: typeof prezzo === 'number' ? prezzo - pag : '', fuori: date.filter(x => !notti[sl]?.has(x)) };
   });
   for (const v of tutti) if (alloggioVuoto(v)) v.fuori = []; // un segnaposto senza dati non è un alloggio da segnalare
@@ -244,7 +262,7 @@ function modale(titolo, ...nodi) {
   const ov = el('div', 'dlg-ov'), box = el('div', 'dlg'), head = el('div', 'dlg-head'), corpo = el('div', 'dlg-corpo'), x = el('button', 'dlg-x');
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); x.type = 'button'; x.setAttribute('aria-label', 'Chiudi');
   x.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6.4 5L12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>';
-  const chiudi = () => { ov.remove(); removeEventListener('keydown', esc); chiudi.dopo?.(); }, esc = e => { if (e.key === 'Escape') chiudi(); };
+  const chiudi = () => { ov.remove(); removeEventListener('keydown', esc); chiudi.dopo?.(); }, esc = e => { if (e.key === 'Escape' && ov === [...document.querySelectorAll('.dlg-ov')].at(-1)) chiudi(); }; // con due finestre aperte, solo quella davanti
   x.onclick = chiudi; ov.onclick = e => { if (e.target === ov) chiudi(); }; addEventListener('keydown', esc);
   head.append(el('h2', '', titolo), x); corpo.append(...nodi); box.append(head, corpo); ov.append(box); document.body.append(ov);
   return chiudi;
@@ -299,9 +317,13 @@ const bottoni = (act, lista) => { for (const [l, u] of lista) {
 } };
 // Disegna la pagina con i dati del viaggio; se non arrivano e non c'è una copia, lo dice.
 const pagina = disegna => {
-  viaggio().then(disegna).catch(() => root.append(el('p', 'intro', 'Dati non disponibili.')));
-  addEventListener('viaggio', e => { root.replaceChildren(...root.querySelectorAll('.ptitle')); disegna(e.detail); }); // il titolo resta
+  let d;
+  const ridisegna = () => { if (d) { root.replaceChildren(...root.querySelectorAll('.ptitle')); disegna(d); } }; // il titolo resta
+  viaggio().then(x => disegna(d ||= x)).catch(() => root.append(el('p', 'intro', 'Dati non disponibili.')));
+  addEventListener('viaggio', e => { d = e.detail; ridisegna(); });
+  addEventListener('chiSono', ridisegna);
 };
+viaggio().then(() => { let chiesto; try { chiesto = sessionStorage.getItem('chiSonoChiesto'); } catch {} if (!chiSono() && !chiesto) scegliChiSono(); }).catch(() => {});
 
 // Offline: dopo la prima apertura con rete il sito resta sul telefono (sw.js).
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage('foto')).catch(() => {});

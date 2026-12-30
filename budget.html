@@ -36,11 +36,11 @@
 <script>
 // Voce di spesa (nel modulo il totale, nel database la quota a testa): aggiungere (riga assente) o modificare, scrive nel database tramite scrivi() (nav.js).
 function modulo(riga) {
-  const n = riga?.[3] ? riga[3].split(', ').length : PERSONE.length, dato = riga ? { voce: riga[0], importo: typeof riga[1] === 'number' ? Math.round(riga[1] * n * 100) / 100 : '', persone: riga[3] ? riga[3].split(', ') : null, pagatoDa: riga[4] } : { pagatoDa: io === 'Tutti' ? '' : io }, vecchio = riga ? { voce: riga[0] } : null;
+  const n = riga?.[3] ? riga[3].split(', ').length : PERSONE.length, dato = riga ? { voce: riga[0], importo: typeof riga[1] === 'number' ? Math.round(riga[1] * n * 100) / 100 : '', persone: riga[3] ? riga[3].split(', ') : null, pagatoDa: riga[4] } : { pagatoDa: PERSONE.includes(chiSono()) ? chiSono() : '' }, vecchio = riga ? { voce: riga[0] } : null;
   formModale(riga ? 'Modifica spesa' : 'Aggiungi spesa', [['voce', 'Voce', 'text'], ['importo', 'Totale (€)', 'number'], ['persone', 'Per chi', 'persone'], ['pagatoDa', 'Pagato da', ['', ...PERSONE]]], dato,
-    nuovo => { if (!nuovo.persone.length) throw new Error('Scegli almeno una persona'); if (nuovo.persone.length === PERSONE.length) nuovo.persone = []; /* vuoto = tutti: resta valido se cambia il numero dei viaggiatori */ const importo = nuovo.importo === '' ? '' : nuovo.importo / (nuovo.persone.length || PERSONE.length); return scrivi('spesa', { vecchio, nuovo: { ...nuovo, importo, stato: 'Pagato' } }); }, riga && (() => scrivi('spesa', { vecchio, nuovo: null })), ['voce', 'pagatoDa']);
+    nuovo => { if (!nuovo.persone.length) throw new Error('Scegli almeno una persona'); if (nuovo.persone.length === PERSONE.length && PERSONE.every(p => nuovo.persone.includes(p))) nuovo.persone = []; /* vuoto = tutti: resta valido se cambia il numero dei viaggiatori */ const importo = nuovo.importo === '' ? '' : nuovo.importo / (nuovo.persone.length || PERSONE.length); return scrivi('spesa', { vecchio, nuovo: { ...nuovo, importo, stato: 'Pagato' } }); }, riga && (() => scrivi('spesa', { vecchio, nuovo: null })), ['voce', 'pagatoDa']);
 }
-let io = localStorage.getItem('io') || 'Tutti'; // chi sta guardando: resta scelto sul telefono
+let vista = localStorage.getItem('vistaBudget') || 'Io'; // Io o Tutti: resta scelta sul telefono
 // Ogni spesa: nome, chi la divide, importo, quanto è già pagato e da chi.
 function movimenti(d, A, io) {
   const num = n => typeof n === 'number' ? n : 0, m = [], voli = {};
@@ -54,10 +54,10 @@ function movimenti(d, A, io) {
   }
   for (const g of Object.values(voli)) metti(g.nome, g.per, g.tot, g.pagato, g.chi, () => moduloVolo(g.riga));
   cat = 'Alloggi';
-  for (const v of A.attivi) metti(`Alloggio ${v.tappa}`, [], num(v.prezzo), v.pagato, v.chi, () => moduloAlloggio(d, v));
-  for (const v of A.cancellati) metti(`${v.tappa}, non restituito`, [], v.pagato, v.pagato, v.chi, () => moduloAlloggio(d, v));
+  for (const v of A.attivi) metti(`Alloggio ${v.tappa}`, v.persone, num(v.prezzo), v.pagato, v.chi, () => moduloAlloggio(d, v));
+  for (const v of A.cancellati) metti(`${v.tappa}, non restituito`, v.persone, v.pagato, v.pagato, v.chi, () => moduloAlloggio(d, v));
   cat = 'Auto';
-  for (const a of d.auto) metti(a[0], [], num(a[2]), a[3] === 'Pagato' ? num(a[2]) : 0, a[16], () => moduloAuto(a));
+  for (const a of d.auto) metti(a[0], a[17] ? a[17].split(', ') : [], num(a[2]), a[3] === 'Pagato' ? num(a[2]) : 0, a[16], () => moduloAuto(a));
   cat = 'Altre spese';
   for (const s of d.spese || []) { const per = s[3] ? s[3].split(', ') : PERSONE, tot = num(s[1]) * per.length; metti(s[0].replace(/\s*\([^)]*\b\d{1,2} (gen|dic)\b[^)]*\)/, ''), per, tot, s[2] === 'Pagato' ? tot : 0, s[4], () => modulo(s)); }
   return m;
@@ -87,17 +87,17 @@ function mieSpese(m, chi) {
 const ridisegna = d => {
   const A = d.alloggi?.length ? alloggi(d) : { attivi: [], cancellati: [] };
   aggiungiNelTitolo(aggiungi('Aggiungi spesa', () => modulo()));
-  const barra = el('div', 'chips'); barra.setAttribute('role', 'tablist');
-  for (const n of ['Tutti', ...PERSONE]) {
-    const c = el('button', 'chip', n); c.type = 'button'; c.setAttribute('role', 'tab'); c.setAttribute('aria-selected', n === io);
-    c.onclick = () => { io = n; localStorage.setItem('io', n); root.replaceChildren(...root.querySelectorAll('.ptitle')); ridisegna(d); };
+  const io = vista === 'Io' && chiSono(), barra = el('div', 'chips'); barra.setAttribute('role', 'tablist');
+  for (const n of ['Io', 'Tutti']) {
+    const c = el('button', 'chip', n); c.type = 'button'; c.setAttribute('role', 'tab'); c.setAttribute('aria-selected', n === (io ? 'Io' : 'Tutti'));
+    c.onclick = () => { vista = n; localStorage.setItem('vistaBudget', n); if (n === 'Io' && !chiSono()) return scegliChiSono(); root.replaceChildren(...root.querySelectorAll('.ptitle')); ridisegna(d); };
     barra.append(c);
   }
   root.append(barra);
   const m = movimenti(d, A, io);
-  if (io !== 'Tutti') return mieSpese(m, io);
+  if (io) return mieSpese(m, io);
   // Tutti: solo le spese già sostenute, a cifra intera, divise per categoria.
-  const pagate = m.filter(x => x.pagato), P = d.viaggio.persone || 1;
+  const pagate = m.filter(x => x.pagato), P = new Set(pagate.flatMap(x => x.per)).size || 1; // chi divide davvero queste spese
   testata('Avete speso', somma(pagate), `${cent(somma(pagate) / P)} a testa in media`);
   for (const cat of ['Voli e bus', 'Alloggi', 'Auto', 'Altre spese']) {
     const xs = pagate.filter(x => x.cat === cat);

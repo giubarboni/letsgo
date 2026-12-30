@@ -39,7 +39,7 @@
   .t-bag button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
   .t-stub .btn { padding: 9px 12px; font-size: 13px; }
   .t-stub .stato { display: inline-flex; align-items: center; padding: 0 12px; height: 28px; font-size: 13px; line-height: 1; } /* altezza fissa e label centrata: con line-height alto il testo saliva */
-  .chi { margin: 24px 0 12px; font-size: 18px; }
+  .chi { display: flex; align-items: center; gap: 8px; margin: 24px 0 12px; font-size: 18px; }
   .bus .t-mid svg { transform: none; }
 </style>
 </head>
@@ -101,27 +101,21 @@ function caricaCarta(riga, label) {
   const w = el('span'); w.style.display = 'contents'; w.append(b, inp); return w;
 }
 const schedaDaIndirizzo = () => location.hash === '#bus' ? 'Bus' : 'Voli';
-let scelta = 'Tutti', scheda = schedaDaIndirizzo(); // chip e tab scelte: restano quando la pagina si ridisegna
+let scheda = schedaDaIndirizzo(); // tab scelta: resta quando la pagina si ridisegna
 const disegnaPagina = d => {
   root.append(tabViaggio(scheda));
   aggiungiNelTitolo(aggiungi(scheda === 'Bus' ? 'Aggiungi bus' : 'Aggiungi volo', () => moduloVolo(undefined, scheda === 'Bus' ? 'Bus' : 'Andata')));
-  // Un biglietto per persona: tab di chip ("Tutti" + una per passeggero); le righe senza nome vanno sotto "Tutti"
-  const per = {};
-  for (const v of d.voli.filter(v => isBus(v) === (scheda === 'Bus'))) (per[v[13] || 'Tutti'] ||= []).push(v);
-  const nomi = ['Tutti', ...Object.keys(per).filter(n => n !== 'Tutti')];
-  if (!nomi.includes(scelta)) scelta = 'Tutti';
-  const barra = el('div', 'chips'), lista = el('div'); barra.setAttribute('role', 'tablist');
-  const mostra = () => {
-    barra.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-selected', c.textContent === scelta));
-    lista.replaceChildren();
-    for (const [chi, voli] of Object.entries(per)) if (scelta === 'Tutti' || scelta === chi) {
-      if (scelta === 'Tutti' && Object.keys(per).length > 1) lista.append(el('h2', 'chi', chi));
-      voli.forEach(v => lista.append(biglietto(v, d)));
-    }
-    tacche();
-  };
-  for (const n of nomi) { const c = el('button', 'chip', n); c.type = 'button'; c.setAttribute('role', 'tab'); c.onclick = () => { scelta = n; mostra(); }; barra.append(c); }
-  root.append(barra, lista); mostra();
+  // I biglietti divisi per passeggero: prima quelli di chi guarda, poi gli altri; le righe senza nome in fondo
+  const per = {}, io = chiSono();
+  if (io) per[io] = [];
+  for (const v of d.voli.filter(v => isBus(v) === (scheda === 'Bus'))) if (v[13]) (per[v[13]] ||= []).push(v);
+  const senza = d.voli.filter(v => isBus(v) === (scheda === 'Bus') && !v[13]); if (senza.length) per['Senza nome'] = senza;
+  for (const [chi, voli] of Object.entries(per)) {
+    if (!voli.length) continue;
+    const h = el('h2', 'chi', chi); if (chi === io) h.append(badgeMe());
+    root.append(h, ...voli.map(v => biglietto(v, d)));
+  }
+  tacche();
 };
 pagina(disegnaPagina);
 addEventListener('hashchange', async () => { // Voli ↔ Bus senza ricaricare
